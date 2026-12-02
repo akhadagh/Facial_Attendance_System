@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String
+from flask_login import UserMixin
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -14,8 +15,12 @@ from .base import ConsentStatus, CreatedAtMixin, Role, StudentStatus, enum_colum
 MIN_PASSWORD_LENGTH = 10
 
 
-class User(CreatedAtMixin, db.Model):
-    """A person who logs in: an admin or a lecturer. Students do not log in."""
+class User(UserMixin, CreatedAtMixin, db.Model):
+    """A person who logs in: an admin or a lecturer. Students do not log in.
+
+    UserMixin gives Flask-Login what it needs (get_id, is_authenticated). Our own
+    is_active column replaces UserMixin's, so a deactivated account cannot log in.
+    """
 
     __tablename__ = "users"
 
@@ -39,6 +44,13 @@ class User(CreatedAtMixin, db.Model):
 
     def check_password(self, password: str) -> bool:
         return check_password_hash(self.password_hash, password)
+
+    def is_locked(self, now: datetime) -> bool:
+        return self.locked_until is not None and self.locked_until > now
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == Role.ADMIN
 
     def __repr__(self) -> str:
         return f"<User {self.id} {self.role.value}>"

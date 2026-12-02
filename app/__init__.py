@@ -6,12 +6,12 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask
+from flask import Flask, render_template
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
 from .config import load_config
-from .extensions import csrf, db, migrate
+from .extensions import csrf, db, login_manager, migrate
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -35,11 +35,30 @@ def create_app(env_name: str | None = None) -> Flask:
     db.init_app(app)
     migrate.init_app(app, db, directory=str(PROJECT_ROOT / "migrations"))
     csrf.init_app(app)
-    # The login manager is attached in Stage 4, together with the users table.
+    _configure_login(app)
 
+    from .auth import bp as auth_bp
     from .blueprints.main import bp as main_bp
+    from .blueprints.users import bp as users_bp
 
     app.register_blueprint(main_bp)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(users_bp)
+
+    @app.errorhandler(400)
+    def bad_request(_error):
+        # Most often a form sent without its security (CSRF) token, or after it expired.
+        return render_template("error.html", code=400,
+                               message="The form could not be accepted. Go back, reload the page and try again."), 400
+
+    @app.errorhandler(403)
+    def forbidden(_error):
+        return render_template("error.html", code=403,
+                               message="You do not have permission to open this page."), 403
+
+    @app.errorhandler(404)
+    def not_found(_error):
+        return render_template("error.html", code=404, message="This page does not exist."), 404
 
     @app.after_request
     def security_headers(response):
@@ -54,6 +73,22 @@ def create_app(env_name: str | None = None) -> Flask:
 
     app.logger.info("App started in %s mode", env_name or os.environ.get("APP_ENV", "development"))
     return app
+
+
+def _configure_login(app: Flask) -> None:
+    from .models import User
+
+    login_manager.init_app(app)
+    login_manager.login_view = "auth.login"
+    login_manager.login_message = "Please log in to open that page."
+    login_manager.login_message_category = "warning"
+    login_manager.session_protection = "strong"  # log out if the browser or IP changes mid-session
+
+    @login_manager.user_loader
+    def load_user(user_id: str):
+        user = db.session.get(User, int(user_id)) if user_id.isdigit() else None
+        # A user deactivated while logged in is logged out on their next click.
+        return user if user is not None and user.is_active else None
 
 
 def _prepare_private_folders(app: Flask) -> None:

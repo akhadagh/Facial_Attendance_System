@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · KTU Attendance{% endblock %}
+{% block content %}
+  <h1>Welcome, {{ current_user.full_name }}</h1>
+  <p class="muted">{{ 'Administrator' if current_user.is_admin else 'Lecturer' }}</p>
+  <section class="card">
+    <h2>{{ 'Active courses' if current_user.is_admin else 'Your courses' }}</h2>
+    {% if course_count %}
+      <p class="stat">{{ course_count }}</p>
+    {% else %}
+      <p class="muted">No courses yet. {{ 'Courses and students are added in Stage 5.' if current_user.is_admin else 'An administrator will assign your courses.' }}</p>
+    {% endif %}
+  </section>
+{% endblock %}

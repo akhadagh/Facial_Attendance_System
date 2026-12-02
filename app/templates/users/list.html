@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Users · KTU Attendance{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1>Users</h1>
+    <a class="button" href="{{ url_for('users.create_user') }}">Add user</a>
+  </div>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last login</th><th></th></tr></thead>
+    <tbody>
+    {% for user in users %}
+      <tr>
+        <td>{{ user.full_name }}</td>
+        <td>{{ user.email }}</td>
+        <td>{{ user.role.value|capitalize }}</td>
+        <td>
+          {% if not user.is_active %}<span class="chip chip-absent">Inactive</span>
+          {% elif user.locked_until and user.locked_until > now %}<span class="chip chip-late">Locked</span>
+          {% else %}<span class="chip chip-present">Active</span>{% endif %}
+        </td>
+        <td>{{ user.last_login_at.strftime('%d %b %Y %H:%M') if user.last_login_at else 'Never' }}</td>
+        <td><div class="actions">
+          <a href="{{ url_for('users.reset_password', user_id=user.id) }}">Reset password</a>
+          {% if user.id != current_user.id %}
+          <form method="post" action="{{ url_for('users.toggle_active', user_id=user.id) }}" class="inline"
+                data-confirm="{{ ('Deactivate ' if user.is_active else 'Activate ') ~ user.full_name ~ '?' }}">
+            {{ confirm_form.hidden_tag() }}
+            <button type="submit" class="link-button {{ 'danger' if user.is_active }}">{{ 'Deactivate' if user.is_active else 'Activate' }}</button>
+          </form>
+          {% endif %}
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <script src="{{ url_for('static', filename='js/confirm.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_field.html" import field %}
+{% block title %}Log in · KTU Attendance{% endblock %}
+{% block content %}
+  <section class="card narrow">
+    <h1>Log in</h1>
+    <p class="muted">KTU Facial Recognition Attendance</p>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.email, "username") }}
+      {{ field(form.password, "current-password") }}
+      {{ form.submit(class="button") }}
+    </form>
+  </section>
+{% endblock %}
