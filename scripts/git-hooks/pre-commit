@@ -1,0 +1,10 @@
+#!/bin/sh
+# Blocks commits that contain secrets or images (student biometric data).
+# Install once with:  cp scripts/git-hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+blocked=$(git diff --cached --name-only --diff-filter=ACM | grep -Ei '(^|/)\.env$|\.(jpe?g|png|bmp|pgm|webp|mp4|avi)$|^instance/' | grep -v '^instance/\.gitkeep$')
+if [ -n "$blocked" ]; then
+  echo "Commit blocked: these files may contain secrets or face images:"
+  echo "$blocked"
+  echo "Remove them with: git restore --staged <file>"
+  exit 1
+fi

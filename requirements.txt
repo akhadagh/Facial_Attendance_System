@@ -1,0 +1,27 @@
+# Pinned versions, tested together on Python 3.14 (Ubuntu 26.04 ships 3.14).
+# Install inside the project's virtual environment: pip install -r requirements.txt
+
+# Web application
+Flask==3.1.3
+Flask-Login==0.6.3
+Flask-WTF==1.3.0
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.1.0
+SQLAlchemy==2.1.9
+waitress==3.0.2
+python-dotenv==1.2.4
+
+# MySQL driver (cryptography is needed for MySQL 8 password authentication)
+PyMySQL==1.2.4
+cryptography==51.0.0
+
+# Computer vision. The *contrib* build is required: LBPH lives in cv2.face,
+# which the plain opencv-python package does not include. Do not install both.
+opencv-contrib-python-headless==5.1.0.95
+numpy==2.5.5
+
+# SMS gateway HTTP API
+requests==2.34.2
+
+# Tests
+pytest==9.2.0

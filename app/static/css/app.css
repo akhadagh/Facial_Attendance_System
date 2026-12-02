@@ -1,0 +1,23 @@
+/* Design tokens (section 8 of the plan). Pages are built from these values only. */
+:root {
+  --color-bg: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-text: #1f2933;
+  --color-muted: #52606d;
+  --color-border: #d9dee4;
+  --color-primary: #1d6b4f;      /* deep green for actions */
+  --color-present: #1f7a45;
+  --color-late: #8a5a00;
+  --color-absent: #b42318;
+  --color-review: #a15c07;
+  --radius: 6px;
+  --space: 8px;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--color-bg); color: var(--color-text); font: 16px/1.5 var(--font); }
+.page { max-width: 960px; margin: 0 auto; padding: calc(var(--space) * 4) calc(var(--space) * 2); }
+h1 { font-size: 24px; margin: 0 0 var(--space); }
+.muted { color: var(--color-muted); }
+a { color: var(--color-primary); }
