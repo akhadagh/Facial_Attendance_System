@@ -46,6 +46,7 @@ threshold, FAR and FRR, recorded in `docs/experiments.md`.
 
 ## Stage 3: Database
 
+- 2026-12-02: **Stage 3 gate passed on the laptop.** setup_laptop.sh ran end to end: test account created, tests passed on MySQL 8.4, 13 tables created by migration 0001, app rights granted, admin account created, all environment checks PASS.
 - 2026-12-02: PRs #1, #2 and #3 merged into main. Added `scripts/setup_laptop.sh`, a one-command laptop setup for Stages 1 to 3.
 
 **Done (verified in the cloud on MySQL 8.0 and SQLite):**
