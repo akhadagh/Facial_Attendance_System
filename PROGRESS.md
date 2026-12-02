@@ -107,8 +107,8 @@ so it closes after Stage 6 (face capture and training).
 - 202 tests on MySQL (201 on SQLite plus the migration check). No database changes.
   See [docs/enrolment-and-training.md](docs/enrolment-and-training.md).
 
-**Gate (Stages 5 and 6):** on the laptop, a student is registered, captured and trained entirely through the app
-with real faces (checklist at the end of docs/enrolment-and-training.md).
+**Gate (Stages 5 and 6): passed on the laptop, 2 Dec 2026.** 202 tests passed; real students were registered,
+given consent, captured with the webcam and trained into a model entirely through the app.
 
 ## Open items
 
