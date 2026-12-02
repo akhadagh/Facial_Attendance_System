@@ -2,6 +2,7 @@
 
 import logging
 import os
+import tempfile
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -24,7 +25,12 @@ def create_app(env_name: str | None = None) -> Flask:
     load_dotenv(PROJECT_ROOT / ".env")
     config = load_config(env_name)
 
-    app = Flask(__name__, instance_path=str(PROJECT_ROOT / "instance"))
+    # Tests get their own throw-away folder, so they can never touch real face images or models.
+    if getattr(config, "USE_TEMP_INSTANCE", False):
+        instance = tempfile.mkdtemp(prefix="ktu-test-instance-")
+    else:
+        instance = str(PROJECT_ROOT / "instance")
+    app = Flask(__name__, instance_path=instance)
     app.config.from_object(config)
 
     _prepare_private_folders(app)
@@ -40,6 +46,7 @@ def create_app(env_name: str | None = None) -> Flask:
     from .auth import bp as auth_bp
     from .blueprints.main import bp as main_bp
     from .blueprints.courses import bp as courses_bp
+    from .blueprints.enrolment import bp as enrolment_bp
     from .blueprints.students import bp as students_bp
     from .blueprints.users import bp as users_bp
 
@@ -48,6 +55,7 @@ def create_app(env_name: str | None = None) -> Flask:
     app.register_blueprint(users_bp)
     app.register_blueprint(courses_bp)
     app.register_blueprint(students_bp)
+    app.register_blueprint(enrolment_bp)
 
     @app.errorhandler(400)
     def bad_request(_error):

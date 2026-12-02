@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Face images · {{ student.index_number }} · KTU Attendance{% endblock %}
+{% block content %}
+  <p><a href="{{ url_for('students.view_student', student_id=student.id) }}">Back to {{ student.full_name }}</a></p>
+  <h1>Stored face images: {{ student.full_name }}</h1>
+  <p class="muted">Admin only. Opening this page is recorded in the audit log. Delete any image that shows the wrong person or a bad pose.</p>
+  {% if samples %}
+    {% for batch, items in samples|groupby('capture_batch') %}
+      <h2>Batch {{ batch }} · {{ items[0].split.value }} · {{ items|length }} images</h2>
+      <div class="thumbs">
+        {% for s in items %}
+          <figure class="thumb">
+            <img src="{{ url_for('enrolment.face_image', student_id=student.id, sample_id=s.id) }}" alt="Face image {{ loop.index }}" width="100" height="100" loading="lazy">
+            <figcaption>
+              <form method="post" action="{{ url_for('enrolment.delete_face', student_id=student.id, sample_id=s.id) }}" data-confirm="Delete this image?">
+                {{ form.hidden_tag() }}
+                <button type="submit" class="link-button danger">Delete</button>
+              </form>
+            </figcaption>
+          </figure>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  {% else %}
+    <section class="card"><p class="muted">No images stored for this student.</p></section>
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/confirm.js') }}"></script>
+{% endblock %}

@@ -8,6 +8,7 @@ tests on MySQL, building the tables with the real migrations (see docs/database.
 """
 
 import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -63,6 +64,10 @@ def app():
             _empty_mysql_tables()
         db.session.remove()
         db.engine.dispose()
+    worker = app.extensions.get("camera_worker")
+    if worker is not None:
+        worker.stop()
+    shutil.rmtree(app.instance_path, ignore_errors=True)
 
 
 @pytest.fixture

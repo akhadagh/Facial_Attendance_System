@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Recognition model · KTU Attendance{% endblock %}
+{% block content %}
+  <h1>Recognition model</h1>
+  {% if threshold is none %}
+    <div class="alert alert-warning" role="status">No recognition threshold is set yet. You can train a model now, but it
+      will not accept anyone until RECOGNITION_THRESHOLD is set in .env from the validation experiments
+      (docs/experiments.md).</div>
+  {% endif %}
+
+  <section class="card">
+    <h2>Train a new version</h2>
+    <p>Uses the enrolment images of every active student with consent and at least {{ minimum }} images.
+      Validation and test images are never used for training.</p>
+    <p><strong>{{ plan.included|length }}</strong> student{{ 's' if plan.included|length != 1 }} and <strong>{{ plan.image_count }}</strong> image{{ 's' if plan.image_count != 1 }} would be included.</p>
+    {% if plan.too_few %}
+      <p class="muted">Not included yet (too few enrolment images):
+        {% for s, n in plan.too_few %}<a href="{{ url_for('enrolment.capture_page', student_id=s.id) }}">{{ s.index_number }}</a> ({{ n }}){{ ', ' if not loop.last }}{% endfor %}</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('enrolment.train') }}" data-confirm="Train a new model and make it active?">
+      {{ form.hidden_tag() }}
+      <button type="submit" class="button" {{ 'disabled' if plan.included|length < 2 }}>Train and activate</button>
+    </form>
+    {% if plan.included|length < 2 %}<p class="muted small">At least 2 students are needed.</p>{% endif %}
+  </section>
+
+  <h2>Versions</h2>
+  {% if models %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Version</th><th>Trained</th><th>Students</th><th>Images</th><th>Threshold</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for m in models %}
+      <tr>
+        <td>{{ m.version }}</td>
+        <td>{{ m.trained_at.strftime('%d %b %Y %H:%M') }}</td>
+        <td>{{ m.student_count }}</td>
+        <td>{{ m.sample_count }}</td>
+        <td>{{ '%.1f'|format(m.threshold) if m.threshold is not none else 'Not set' }}</td>
+        <td>{% if m.is_active %}<span class="chip chip-present">Active</span>{% elif not file_exists(m) %}<span class="chip chip-absent">File deleted</span>{% else %}<span class="muted">Inactive</span>{% endif %}</td>
+        <td>{% if not m.is_active and file_exists(m) %}
+          <form method="post" action="{{ url_for('enrolment.activate', model_id=m.id) }}" class="inline" data-confirm="Switch to model version {{ m.version }}?">
+            {{ form.hidden_tag() }}<button type="submit" class="link-button">Activate</button>
+          </form>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+    <section class="card"><p class="muted">No model trained yet.</p></section>
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/confirm.js') }}"></script>
+{% endblock %}

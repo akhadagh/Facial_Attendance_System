@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Face capture · {{ student.index_number }} · KTU Attendance{% endblock %}
+{% block content %}
+  <p><a href="{{ url_for('students.view_student', student_id=student.id) }}">Back to {{ student.full_name }}</a></p>
+  <h1>Face capture: {{ student.full_name }}</h1>
+  <p class="muted">{{ student.index_number }}</p>
+
+  {% if blocked %}
+    <div class="alert alert-warning" role="status">{{ blocked }}</div>
+  {% else %}
+  <div class="capture" id="capture"
+       data-status-url="{{ url_for('enrolment.capture_status', student_id=student.id) }}"
+       data-stream-url="{{ url_for('enrolment.capture_stream', student_id=student.id) }}"
+       data-running="{{ 'yes' if status.state == 'running' else 'no' }}">
+    <div class="preview">
+      <img id="preview" alt="Live camera preview" hidden>
+      <div class="preview-empty" id="preview-empty">The camera is off. It turns on only while capturing.</div>
+    </div>
+    <div class="capture-side">
+      <section class="card">
+        <h2>Instruction</h2>
+        <p class="instruction" id="instruction">{{ status.instruction or 'Press Start when the student is seated in front of the camera.' }}</p>
+        <div class="progress" aria-hidden="true"><div class="progress-bar" id="bar"></div></div>
+        <p id="progress-text">{{ status.accepted or 0 }} of {{ status.target or target }} images accepted</p>
+        <p class="field-error" id="reason" role="status" aria-live="polite">{{ status.last_reason or '' }}</p>
+        <p class="muted" id="state"></p>
+      </section>
+
+      <section class="card" id="start-card" {{ 'hidden' if status.state == 'running' }}>
+        <form method="post" action="{{ url_for('enrolment.start_capture', student_id=student.id) }}">
+          {{ form.hidden_tag() }}
+          <div class="field"><label for="purpose">Purpose</label>
+            <select id="purpose" name="purpose">
+              {% for split, label in purposes.items() %}<option value="{{ split.value }}">{{ label }}</option>{% endfor %}
+            </select></div>
+          <button type="submit" class="button">Start capture</button>
+        </form>
+        <p class="muted small">The student sits about an arm's length from the camera, face inside the oval.
+          Only the student should be in view. Do a second capture on another day or in different light.</p>
+      </section>
+
+      <section class="card" id="stop-card" {{ 'hidden' if status.state != 'running' }}>
+        <form method="post" action="{{ url_for('enrolment.stop_capture', student_id=student.id) }}">
+          {{ form.hidden_tag() }}
+          <button type="submit" class="button button-secondary">Stop</button>
+        </form>
+      </section>
+
+      <p><a href="{{ url_for('enrolment.faces', student_id=student.id) }}">See stored images</a></p>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='js/capture.js') }}"></script>
+  {% endif %}
+{% endblock %}
