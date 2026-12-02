@@ -92,6 +92,24 @@ account, add a lecturer, log in as the lecturer in a private window, and check t
 **Gate:** the Stage 5 and 6 gate is "a student can be registered, captured and trained entirely through the app",
 so it closes after Stage 6 (face capture and training).
 
+## Stage 6: Face capture and training in the app
+
+**Done (verified in the cloud with synthetic images and a fake camera; pages checked in a browser):**
+
+- Guided capture from the student page: live preview with guide oval and coloured face box, five poses,
+  15 images, reason shown for every rejected frame, 0.5 s spacing, stop and 3-minute limit.
+- Capture purpose: enrolment (training), validation or test, stored as separate batches.
+- One camera worker owns the camera and releases it as soon as a capture ends.
+- Stored images page (admin only, audit-logged) with delete.
+- Model page: train and activate a new LBPH version from consenting students' enrolment images, switch versions,
+  warning while no threshold is set. Old model files containing withdrawn students are deleted on retraining.
+- Tests run in a temporary instance folder and can never touch real face images.
+- 202 tests on MySQL (201 on SQLite plus the migration check). No database changes.
+  See [docs/enrolment-and-training.md](docs/enrolment-and-training.md).
+
+**Gate (Stages 5 and 6):** on the laptop, a student is registered, captured and trained entirely through the app
+with real faces (checklist at the end of docs/enrolment-and-training.md).
+
 ## Open items
 
 - [x] Give Claude push access to GitHub.

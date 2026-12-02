@@ -37,3 +37,12 @@ def test_private_instance_folders_created(app):
 
     for sub in ("face_data", "models", "logs", "backups"):
         assert (Path(app.instance_path) / sub).is_dir()
+
+
+def test_tests_never_use_the_real_instance_folder(app):
+    from pathlib import Path
+
+    from app import PROJECT_ROOT
+
+    assert Path(app.instance_path) != PROJECT_ROOT / "instance"
+    assert "ktu-test-instance-" in app.instance_path

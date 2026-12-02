@@ -46,6 +46,17 @@ class BaseConfig:
 
         self.CAMERA_SOURCE = os.environ.get("CAMERA_SOURCE", "0")
 
+        # Face enrolment and training (plan section 4).
+        self.ENROLMENT_IMAGES = _int("ENROLMENT_IMAGES", 15)          # images kept per capture
+        self.MIN_TRAINING_IMAGES = _int("MIN_TRAINING_IMAGES", 10)    # per student, to be included in a model
+        # LBPH distance limit. Leave empty until it is chosen from validation data (docs/experiments.md);
+        # until then a model can be trained, but recognition will refuse to accept anyone.
+        raw_threshold = os.environ.get("RECOGNITION_THRESHOLD", "").strip()
+        try:
+            self.RECOGNITION_THRESHOLD = float(raw_threshold) if raw_threshold else None
+        except ValueError as exc:
+            raise ValueError(f"RECOGNITION_THRESHOLD must be a number, got {raw_threshold!r}") from exc
+
         # Attendance rules: proposed defaults, approved 2 Dec 2026.
         self.ROUND_INTERVAL_MINUTES = _int("ROUND_INTERVAL_MINUTES", 5)
         self.ROUND_DURATION_SECONDS = _int("ROUND_DURATION_SECONDS", 60)
@@ -60,6 +71,12 @@ class BaseConfig:
             raise ValueError("GRACE_PERIOD_MINUTES must be above 0 and below LATE_LIMIT_MINUTES")
         if not 0 <= self.REVIEW_COVERAGE_PERCENT < self.PRESENT_COVERAGE_PERCENT <= 100:
             raise ValueError("Coverage settings must satisfy 0 <= REVIEW < PRESENT <= 100")
+        if not 5 <= self.ENROLMENT_IMAGES <= 30:
+            raise ValueError("ENROLMENT_IMAGES must be between 5 and 30")
+        if not 1 <= self.MIN_TRAINING_IMAGES <= 30:
+            raise ValueError("MIN_TRAINING_IMAGES must be between 1 and 30")
+        if self.RECOGNITION_THRESHOLD is not None and self.RECOGNITION_THRESHOLD <= 0:
+            raise ValueError("RECOGNITION_THRESHOLD must be above 0")
         if self.ROUND_DURATION_SECONDS >= self.ROUND_INTERVAL_MINUTES * 60:
             raise ValueError("A verification round must be shorter than the interval between rounds")
 
@@ -91,6 +108,9 @@ class TestingConfig(BaseConfig):
         self.SQLALCHEMY_DATABASE_URI = os.environ.get("TEST_DATABASE_URL") or "sqlite:///:memory:"
         self.SQLALCHEMY_ENGINE_OPTIONS = {}
         self.WTF_CSRF_ENABLED = False
+        # create_app gives each test app a fresh temporary instance folder, so tests never
+        # touch instance/ (real face images and models).
+        self.USE_TEMP_INSTANCE = True
 
 
 CONFIGS = {

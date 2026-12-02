@@ -122,13 +122,21 @@ def withdraw_consent(student: Student, *, actor: User, ip: str | None = None) ->
 
 
 def model_needs_retraining() -> bool:
-    """True if someone withdrew consent after the active model was trained."""
+    """True if the active model still contains a student who withdrew consent or was deactivated.
+
+    Checked against the model's own label list, not by comparing times, so it is exact.
+    """
+    from .training import model_students
+
     model = db.session.scalar(db.select(RecognitionModel).filter_by(is_active=True))
     if model is None:
         return False
-    return db.session.scalar(
-        db.select(db.func.count()).select_from(Consent)
-        .where(Consent.status == ConsentStatus.WITHDRAWN, Consent.recorded_at > model.trained_at)) > 0
+    in_model = model_students(model)
+    if in_model is None:
+        return False
+    consenting = {str(st.id) for st in db.session.scalars(db.select(Student).filter_by(status=StudentStatus.ACTIVE))
+                  if st.has_consent}
+    return bool(in_model - consenting)
 
 
 def sample_count(student: Student) -> int:

@@ -31,7 +31,9 @@
       <h2>Consent and face images</h2>
       {% if student.has_consent %}
         <p><span class="chip chip-present">Consent given</span></p>
-        <p class="muted">Face images stored: {{ sample_count }}. Face capture opens in Stage 6.</p>
+        <p class="muted">Face images stored: {{ sample_count }}.
+          {% if sample_count %}<a href="{{ url_for('enrolment.faces', student_id=student.id) }}">See images</a>{% endif %}</p>
+        {% if student.status.value == 'active' %}<p><a class="button" href="{{ url_for('enrolment.capture_page', student_id=student.id) }}">Capture face images</a></p>{% endif %}
         <form method="post" action="{{ url_for('students.withdraw_consent', student_id=student.id) }}"
               data-confirm="Withdraw consent for {{ student.full_name }}? All {{ sample_count }} face images will be deleted. This cannot be undone.">
           {{ confirm_form.hidden_tag() }}

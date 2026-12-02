@@ -1,12 +1,10 @@
 """Stage 5: students, courses, enrolment and consent (FR3, FR4; plan section 2.1)."""
 
-from datetime import timedelta
-
 import pytest
 
 from app.extensions import db
 from app.models import (AuditLog, Consent, ConsentStatus, Course, Enrolment, FaceSample, RecognitionModel, Role,
-                        Student, StudentStatus, utcnow)
+                        Student, StudentStatus)
 from app.services import ServiceError, courses as course_service, face_store, students as student_service
 from app.services.students import StudentData
 from tests.test_auth import login, make_user
@@ -147,14 +145,20 @@ def test_consent_can_be_given_again_after_withdrawal(admin):
     assert s.has_consent and len(s.consents) == 3
 
 
-def test_withdrawal_after_training_flags_retraining(admin):
+def test_withdrawal_flags_a_model_that_contains_the_student(admin):
+    import json
+
+    from app.services import training
+
     assert student_service.model_needs_retraining() is False
-    db.session.add(RecognitionModel(version=1, file_name="m1.yml", trained_by=admin.id, student_count=1,
-                                    sample_count=3, params={}, is_active=True,
-                                    trained_at=utcnow() - timedelta(hours=1)))
-    db.session.commit()
     s = register(admin)
     student_service.record_consent(s, actor=admin, form_version="1.0")
+    folder = training.models_folder()
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "m1.json").write_text(json.dumps({"labels": {"0": str(s.id)}}))
+    db.session.add(RecognitionModel(version=1, file_name="m1.yml", trained_by=admin.id, student_count=1,
+                                    sample_count=3, params={}, is_active=True))
+    db.session.commit()
     assert student_service.model_needs_retraining() is False
     student_service.withdraw_consent(s, actor=admin)
     assert student_service.model_needs_retraining() is True
