@@ -48,6 +48,7 @@ def create_app(env_name: str | None = None) -> Flask:
     from .blueprints.courses import bp as courses_bp
     from .blueprints.enrolment import bp as enrolment_bp
     from .blueprints.sessions import bp as sessions_bp
+    from .blueprints.reports import bp as reports_bp
     from .blueprints.students import bp as students_bp
     from .blueprints.users import bp as users_bp
 
@@ -58,6 +59,7 @@ def create_app(env_name: str | None = None) -> Flask:
     app.register_blueprint(students_bp)
     app.register_blueprint(enrolment_bp)
     app.register_blueprint(sessions_bp)
+    app.register_blueprint(reports_bp)
 
     @app.errorhandler(400)
     def bad_request(_error):

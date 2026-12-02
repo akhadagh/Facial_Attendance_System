@@ -25,6 +25,8 @@
         <form method="post" action="{{ url_for('sessions.finalise', session_id=session.id) }}" class="inline"
               data-confirm="Finalise? Results are locked and {{ rows|length }} SMS messages plus 1 summary email are queued.">
           {{ form.hidden_tag() }}<button type="submit" class="button" {{ 'disabled' if counts.get('review') }}>Finalise</button></form>
+      {% elif session.status.value == 'finalised' %}
+        <a class="button button-secondary" href="{{ url_for('sessions.export', session_id=session.id) }}">Download CSV</a>
       {% endif %}
     </div>
   </div>

@@ -12,7 +12,7 @@ from ..auth.forms import ConfirmForm
 from ..extensions import db
 from ..models import (AttendanceRecord, AttendanceStatus, ClassSession, Course, Role, SessionStatus, Student,
                       VerificationRound)
-from ..services import ServiceError, sessions as service
+from ..services import ServiceError, reports, sessions as service
 from ..workers.camera_worker import get_worker
 
 bp = Blueprint("sessions", __name__, url_prefix="/sessions")
@@ -41,11 +41,33 @@ def _courses_for_user():
 @bp.get("/")
 @role_required(Role.ADMIN, Role.LECTURER)
 def list_sessions():
-    query = (db.select(ClassSession, Course).join(Course, ClassSession.course_id == Course.id)
-             .order_by(ClassSession.scheduled_start.desc()).limit(200))
-    if current_user.role == Role.LECTURER:
-        query = query.where(ClassSession.lecturer_id == current_user.id)
-    return render_template("sessions/list.html", rows=db.session.execute(query).all())
+    """Session history, newest first, with filters by course, dates and status."""
+    filters = reports.Filters.from_args(request.args)
+    for error in filters.errors:
+        flash(error, "error")
+    if filters.errors:
+        filters = reports.Filters()
+    page = request.args.get("page", 1, type=int)
+    rows, pages = reports.session_history(current_user, filters, page)
+    return render_template("sessions/list.html", rows=rows, filters=filters, page=min(max(page, 1), pages),
+                           pages=pages, courses=reports.visible_courses(current_user), statuses=list(SessionStatus))
+
+
+@bp.get("/<int:session_id>/export.csv")
+@role_required(Role.ADMIN, Role.LECTURER)
+def export(session_id: int):
+    """The register of one session. Only once finalised, because results can change in review."""
+    session = _session(session_id)
+    if session.status != SessionStatus.FINALISED:
+        abort(409)
+    course = db.session.get(Course, session.course_id)
+    text = reports.session_csv(session)
+    reports.log_export("session", actor=current_user, details={"session_id": session.id}, ip=request.remote_addr)
+    name = f"{course.code.replace(' ', '')}-{session.scheduled_start:%Y-%m-%d-%H%M}.csv"
+    response = Response(text, mimetype="text/csv")
+    response.headers["Content-Disposition"] = f'attachment; filename="{name}"'
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @bp.route("/new", methods=["GET", "POST"])

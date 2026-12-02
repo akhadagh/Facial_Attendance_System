@@ -132,6 +132,15 @@ model, shows FAR/FRR/recall per threshold, suggests one (no strangers accepted, 
 saves it on the model. Sessions use it unless `.env` overrides. Tested with synthetic faces only; real numbers need
 bb's Validation captures.
 
+## Stage 8: history, reports, CSV export (PR open, 2 Dec 2026)
+
+- Session history with filters (course, dates, status) and present/late/absent counts, 50 per page.
+- Reports: attendance by student per course, late arrivals with "most often late", CSV downloads (audited, no
+  phone numbers, safe against formula injection). Only finalised sessions count.
+- 254 tests on MySQL. No database changes. See [docs/reports.md](docs/reports.md).
+
+**Gate:** reports match a hand count of a few finalised sessions (needs real sessions on the laptop).
+
 ## Open items
 
 - [x] Give Claude push access to GitHub.
