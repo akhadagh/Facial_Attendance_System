@@ -268,7 +268,7 @@ def test_train_activate_and_switch_versions(app, admin):
     add_images(a, admin, 3, seed=10)
     add_images(b, admin, 3, seed=20)
     v1 = training.train_and_activate(actor=admin)
-    assert (v1.version, v1.student_count, v1.sample_count, v1.threshold) == (1, 2, 6, 80.0)
+    assert (v1.version, v1.student_count, v1.sample_count, v1.threshold) == (1, 2, 6, None)  # chosen later from validation
     assert training.model_file_exists(v1)
     labels = json.loads((training.models_folder() / v1.file_name).with_suffix(".json").read_text())["labels"]
     assert set(labels.values()) == {str(a.id), str(b.id)}  # ids, never names

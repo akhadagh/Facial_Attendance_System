@@ -81,7 +81,7 @@ h3 { font-size: 15px; margin: calc(var(--space) * 2) 0 var(--space); }
 .spaced { margin-top: calc(var(--space) * 2); }
 a.card { display: block; color: inherit; text-decoration: none; }
 a.card:hover { border-color: var(--color-primary); }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: calc(var(--space) * 2); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: calc(var(--space) * 2); }
 .stat-card .muted { margin: var(--space) 0 0; font-size: 14px; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: calc(var(--space) * 2); }
 .details { display: grid; grid-template-columns: max-content 1fr; gap: 4px calc(var(--space) * 2); margin: 0; }
@@ -113,3 +113,14 @@ a.card:hover { border-color: var(--color-primary); }
 .thumb { margin: 0; text-align: center; }
 .thumb img { display: block; border-radius: var(--radius); border: 1px solid var(--color-border); }
 .thumb figcaption { margin-top: 4px; font-size: 14px; }
+
+/* Stage 7: sessions */
+.chip-review { background: #fdf1e3; color: var(--color-review); }
+.chip-pending { background: #eef0f3; color: var(--color-muted); }
+.table td.wrap { white-space: normal; min-width: 180px; }
+.decide { display: flex; gap: var(--space); align-items: center; }
+.decide select, .decide input { padding: 6px 8px; font: inherit; border: 1px solid var(--color-border); border-radius: var(--radius); }
+.decide input { width: 180px; }
+.decide .button { padding: 6px 12px; }
+.field input[type=date], .field input[type=time] { width: auto; }
+.link-like { color: var(--color-primary); text-decoration: underline; }

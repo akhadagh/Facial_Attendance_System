@@ -3,9 +3,12 @@
 {% block content %}
   <h1>Recognition model</h1>
   {% if threshold is none %}
-    <div class="alert alert-warning" role="status">No recognition threshold is set yet. You can train a model now, but it
-      will not accept anyone until RECOGNITION_THRESHOLD is set in .env from the validation experiments
-      (docs/experiments.md).</div>
+    <div class="alert alert-warning" role="status">No recognition threshold is set yet. You can train a model now, but
+      sessions cannot start until a threshold is chosen from Validation images
+      {%- if models %} (<a href="{{ url_for('enrolment.threshold') }}">Choose threshold</a>){% endif %}.</div>
+  {% else %}
+    <p>Sessions use threshold <strong>{{ '%.1f'|format(threshold) }}</strong>, from {{ threshold_source }}.
+      <a href="{{ url_for('enrolment.threshold') }}">Check or change it</a></p>
   {% endif %}
 
   <section class="card">

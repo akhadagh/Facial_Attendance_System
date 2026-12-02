@@ -1,0 +1,8 @@
+{% macro status_chip(status) -%}
+  {%- set cls = {'present': 'present', 'late': 'late', 'absent': 'absent', 'review': 'review', 'pending': 'pending'}[status.value] -%}
+  <span class="chip chip-{{ cls }}">{{ 'NEEDS REVIEW' if status.value == 'review' else status.value|upper }}</span>
+{%- endmacro %}
+{% macro session_chip(status) -%}
+  {%- set cls = {'scheduled': 'pending', 'running': 'present', 'ended': 'review', 'finalised': 'present', 'cancelled': 'absent'}[status.value] -%}
+  <span class="chip chip-{{ cls }}">{{ status.value|capitalize }}</span>
+{%- endmacro %}

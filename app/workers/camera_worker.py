@@ -22,6 +22,7 @@ from ..vision.camera import open_camera, parse_source, redact
 
 PREVIEW_WIDTH = 640
 MAX_FAILED_READS = 30  # about one second of failures at 30 FPS
+RETRY_SECONDS = 5      # sessions: wait this long before reopening a lost camera
 
 
 class CameraBusy(RuntimeError):
@@ -30,7 +31,7 @@ class CameraBusy(RuntimeError):
 
 @dataclass
 class JobInfo:
-    kind: str            # "capture"
+    kind: str            # "capture" or "session"
     owner: Any           # e.g. the student id being captured
     started_by: int      # user id
 
@@ -77,33 +78,52 @@ class CameraWorker:
 
     # ----- the loop -----
     def _run(self) -> None:
+        """Read frames and feed the job until it finishes or is stopped.
+
+        Capture jobs give up on a camera problem. Session jobs (`job.reconnect = True`) tell the
+        engine the camera is lost, then retry every RETRY_SECONDS, because a lecture must go on.
+        """
+        reconnect = getattr(self.job, "reconnect", False)
+        while not self._stop.is_set() and self.job.status.state == "running":
+            problem = self._read_until_problem()
+            if problem is None or not reconnect:
+                if problem is not None:
+                    self._fail(problem)
+                break
+            self.error = problem
+            self.job.camera_lost(problem)
+            if self._stop.wait(RETRY_SECONDS):
+                break
+        if self._stop.is_set():
+            self.job.stop("stopped", "Stopped.")
+
+    def _read_until_problem(self) -> str | None:
+        """Open the camera and process frames. Returns a message if the camera fails, else None."""
         capture = None
         try:
             try:
                 capture = self._open(parse_source(self.source))
             except (RuntimeError, ValueError) as exc:
-                self._fail(str(exc))
-                return
+                return str(exc)
             failed = 0
             while not self._stop.is_set() and self.job.status.state == "running":
                 ok, frame = capture.read()
                 if not ok or frame is None:
                     failed += 1
                     if failed >= MAX_FAILED_READS:
-                        self._fail(f"Camera {redact(parse_source(self.source))} stopped sending pictures. "
-                                   "Check the cable, then start again.")
-                        return
+                        return (f"Camera {redact(parse_source(self.source))} stopped sending pictures. "
+                                "Check the cable or network.")
                     time.sleep(0.03)
                     continue
                 failed = 0
+                self.error = None
                 try:
                     status = self.job.process(frame, self._clock())
-                except Exception as exc:  # noqa: BLE001 - shown to the admin, thread must not die silently
-                    self._fail(f"Capture stopped because of an error: {exc}")
-                    return
+                except Exception as exc:  # noqa: BLE001 - shown on screen; the thread must not die silently
+                    self._fail(f"Stopped because of an error: {exc}")
+                    return None
                 self._publish(frame, status)
-            if self._stop.is_set():
-                self.job.stop("stopped", "Stopped.")
+            return None
         finally:
             if capture is not None:
                 capture.release()  # the camera turns off as soon as the job ends
@@ -114,14 +134,22 @@ class CameraWorker:
             self.job.stop("error", message)
 
     def _publish(self, frame: np.ndarray, status) -> None:
-        """Draw the guide oval and face box, shrink, and store as JPEG for the preview."""
+        """Draw boxes on a copy of the frame, shrink it, and store it as JPEG for the preview."""
         image = frame.copy() if frame.ndim == 3 else cv2.cvtColor(frame, cv2.COLOR_GRAY2BGR)
         h, w = image.shape[:2]
-        cv2.ellipse(image, (w // 2, h // 2), (int(h * 0.27), int(h * 0.36)), 0, 0, 360, (255, 255, 255), 2)
-        if status.box is not None:
-            b = status.box
-            colour = (69, 122, 31) if status.box_ok else (24, 35, 180)  # green if good, red if rejected
-            cv2.rectangle(image, (b.x, b.y), (b.x + b.w, b.y + b.h), colour, 3)
+        green, red, grey = (69, 122, 31), (24, 35, 180), (160, 160, 160)
+        if hasattr(status, "boxes"):  # live session: green box + name if confirmed, grey "Unknown" otherwise
+            labels = getattr(self.job, "labels", {})
+            for b, who in status.boxes:
+                colour = green if who else grey
+                cv2.rectangle(image, (b.x, b.y), (b.x + b.w, b.y + b.h), colour, 3)
+                text = labels.get(who, "Student") if who else "Unknown"
+                cv2.putText(image, text, (b.x, max(20, b.y - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.7, colour, 2)
+        else:  # enrolment capture: guide oval + green/red box
+            cv2.ellipse(image, (w // 2, h // 2), (int(h * 0.27), int(h * 0.36)), 0, 0, 360, (255, 255, 255), 2)
+            if status.box is not None:
+                b = status.box
+                cv2.rectangle(image, (b.x, b.y), (b.x + b.w, b.y + b.h), green if status.box_ok else red, 3)
         if w > PREVIEW_WIDTH:
             image = cv2.resize(image, (PREVIEW_WIDTH, int(h * PREVIEW_WIDTH / w)), interpolation=cv2.INTER_AREA)
         ok, buffer = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 70])

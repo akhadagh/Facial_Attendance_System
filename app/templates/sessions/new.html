@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}New session · KTU Attendance{% endblock %}
+{% block content %}
+  <section class="card narrow">
+    <h1>New class session</h1>
+    {% if courses %}
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="field"><label for="course_id">Course</label>
+        <select id="course_id" name="course_id">
+          {% for c in courses %}<option value="{{ c.id }}" {{ 'selected' if values.get('course_id') == c.id|string }}>{{ c.code }}: {{ c.title }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="date">Date</label><input id="date" name="date" type="date" value="{{ values.get('date', '') }}" required></div>
+      <div class="row-form">
+        <div class="field"><label for="start">Starts</label><input id="start" name="start" type="time" value="{{ values.get('start', '') }}" required></div>
+        <div class="field"><label for="end">Ends</label><input id="end" name="end" type="time" value="{{ values.get('end', '') }}" required></div>
+      </div>
+      <div class="field spaced"><label for="title">Title (optional)</label><input id="title" name="title" maxlength="160" value="{{ values.get('title', '') }}" placeholder="e.g. Week 3 lecture"></div>
+      <button type="submit" class="button">Create session</button>
+      <a class="cancel" href="{{ url_for('sessions.list_sessions') }}">Cancel</a>
+    </form>
+    <p class="muted small spaced">Times are Ghana time. Check-in opens 10 minutes before the start; you start the camera from the session page.</p>
+    {% else %}
+      <p class="muted">You have no active courses. An administrator assigns courses.</p>
+    {% endif %}
+  </section>
+{% endblock %}

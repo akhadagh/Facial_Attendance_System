@@ -1,8 +1,8 @@
 """Forms for courses, students, enrolment and consent. Rules live in app/services."""
 
 from flask_wtf import FlaskForm
-from wtforms import SelectField, StringField, SubmitField, TextAreaField
-from wtforms.validators import DataRequired, Length, Optional
+from wtforms import DecimalField, SelectField, StringField, SubmitField, TextAreaField
+from wtforms.validators import DataRequired, Length, NumberRange, Optional
 
 
 class CourseForm(FlaskForm):
@@ -32,3 +32,9 @@ class EnrolForm(FlaskForm):
 class ConsentForm(FlaskForm):
     form_version = StringField("Consent form version", default="1.0", validators=[DataRequired(), Length(max=20)])
     submit = SubmitField("Record signed consent")
+
+
+class ThresholdForm(FlaskForm):
+    threshold = DecimalField("Threshold (LBPH distance)", places=1,
+                             validators=[DataRequired(), NumberRange(min=0.1, max=500)])
+    submit = SubmitField("Save threshold")

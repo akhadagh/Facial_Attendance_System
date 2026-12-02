@@ -37,9 +37,25 @@ visit is written to the audit log (`faces.viewed`). Delete any image that shows 
   never names.
 - Each training run saves a **new version** (`instance/models/lbph_v<N>_<random>.yml` plus a `.json` with labels and
   settings) and makes it the only active one. You can switch back to an older version.
-- **Threshold:** set `RECOGNITION_THRESHOLD` in `.env` from the validation experiments (docs/experiments.md). Until
-  then the Model page warns you, and recognition (Stage 7) will not accept anyone. The threshold in force when a
-  model is trained is saved with it.
+- **Threshold:** chosen per model version on the **Choose threshold** page (`/admin/model/threshold`). See below.
+
+## Choosing the threshold
+
+LBPH gives each face a *distance* to the nearest enrolled student (smaller = more alike). A face is accepted only
+when the distance is at or below the threshold. The page shows every **Validation** image to the active model:
+
+- images of students **in** the model are *genuine* trials (they should be accepted as that student);
+- images of consenting people **not in** the model are *impostor* trials (they should be rejected).
+
+It then counts, for thresholds 5, 10, 15 …, the recall, FRR, misidentification rate, FAR, precision and F1
+(formulas in `app/vision/metrics.py`). The suggestion is the threshold with the best recall that accepts **no**
+stranger and confuses **no** students, moved halfway towards the first unsafe distance to leave a margin. No
+suggestion is made until there are genuine images and impostor images from at least 2 people.
+
+Saving writes the value on the active model and the audit log (`model.threshold_set`). A newly trained version
+starts with no threshold, because distances change when the model changes. A `RECOGNITION_THRESHOLD` in `.env`
+overrides the saved value (for experiments only). Enrolment images are never used here, and the numbers on this
+page are validation numbers: report final accuracy from the separate Test images.
 
 ## Consent withdrawal and old models
 
@@ -63,7 +79,7 @@ data. When a student withdraws consent:
 | --- | --- | --- |
 | `ENROLMENT_IMAGES` | 15 | images kept per capture (5 to 30) |
 | `MIN_TRAINING_IMAGES` | 10 | enrolment images a student needs to be included in a model |
-| `RECOGNITION_THRESHOLD` | empty | LBPH distance limit, from validation. Lower is stricter. |
+| `RECOGNITION_THRESHOLD` | empty | overrides the threshold saved on the model. Leave empty normally. |
 
 ## Files
 

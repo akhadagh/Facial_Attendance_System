@@ -7,6 +7,18 @@
     <div class="alert alert-warning" role="status">A student withdrew consent after the recognition model was trained. Retrain the model before the next session.</div>
   {% endif %}
   <div class="stats">
+    <a class="card stat-card" href="{{ url_for('sessions.list_sessions') }}">
+      <h2>Sessions today</h2>
+      <p class="stat">{{ stats.today }}</p>
+      {% if not stats.today %}<p class="muted">No sessions today. <span class="link-like">Create one</span>.</p>{% endif %}
+    </a>
+    {% if stats.to_review %}
+    <a class="card stat-card" href="{{ url_for('sessions.list_sessions') }}">
+      <h2>Waiting to be finalised</h2>
+      <p class="stat">{{ stats.to_review }}</p>
+      <p class="muted">Ended sessions: review and finalise them so results are sent.</p>
+    </a>
+    {% endif %}
     <a class="card stat-card" href="{{ url_for('courses.list_courses') }}">
       <h2>{{ 'Active courses' if current_user.is_admin else 'Your courses' }}</h2>
       <p class="stat">{{ stats.courses }}</p>

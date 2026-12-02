@@ -10,7 +10,8 @@ from ..auth import role_required
 from ..auth.forms import ConfirmForm
 from ..extensions import db
 from ..models import FaceSample, RecognitionModel, Role, SampleSplit, Student, audit
-from ..services import ServiceError, enrolment, training
+from ..services import ServiceError, calibration, enrolment, training
+from .forms import ThresholdForm
 from ..workers.camera_worker import get_worker
 
 bp = Blueprint("enrolment", __name__)
@@ -142,9 +143,10 @@ def delete_face(student_id: int, sample_id: int):
 @role_required(Role.ADMIN)
 def model_page():
     models = db.session.scalars(db.select(RecognitionModel).order_by(RecognitionModel.version.desc())).all()
+    threshold, source = calibration.effective_threshold(training.active_model())
     return render_template("enrolment/model.html", plan=training.plan(), models=models,
                            file_exists=training.model_file_exists, form=ConfirmForm(),
-                           threshold=current_app.config["RECOGNITION_THRESHOLD"],
+                           threshold=threshold, threshold_source=source,
                            minimum=current_app.config["MIN_TRAINING_IMAGES"])
 
 
@@ -176,3 +178,38 @@ def activate(model_id: int):
     except ServiceError as exc:
         flash(str(exc), "error")
     return redirect(url_for("enrolment.model_page"))
+
+
+# ---------- threshold ----------
+
+@bp.route("/admin/model/threshold", methods=["GET", "POST"])
+@role_required(Role.ADMIN)
+def threshold():
+    """Show what each threshold would do on the Validation images, and save the chosen one."""
+    model = training.active_model()
+    try:
+        result = calibration.calibrate(model)
+    except ServiceError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("enrolment.model_page"))
+    form = ThresholdForm()
+    if form.validate_on_submit():
+        try:
+            calibration.save_threshold(model, float(form.threshold.data), actor=current_user, calibration=result,
+                                       ip=request.remote_addr)
+        except ServiceError as exc:
+            flash(str(exc), "error")
+        else:
+            flash(f"Threshold {model.threshold:.1f} saved on model version {model.version}.", "success")
+            return redirect(url_for("enrolment.model_page"))
+    elif request.method == "GET" and result.suggestion is not None:
+        form.threshold.data = round(result.suggestion.threshold, 1)
+    elif request.method == "GET" and model.threshold is not None:
+        form.threshold.data = round(model.threshold, 1)
+    configured = current_app.config.get("RECOGNITION_THRESHOLD")
+    return render_template("enrolment/threshold.html", result=result, form=form, model=model,
+                           configured=configured, pct=_pct)
+
+
+def _pct(value):
+    return "n/a" if value is None else f"{value * 100:.1f}%"

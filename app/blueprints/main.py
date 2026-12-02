@@ -6,7 +6,10 @@ from sqlalchemy import text
 
 from ..auth import role_required
 from ..extensions import db
-from ..models import Consent, ConsentStatus, Course, Role, Student, StudentStatus
+from datetime import timedelta
+
+from ..models import (ClassSession, Consent, ConsentStatus, Course, Role, SessionStatus, Student, StudentStatus,
+                      utcnow)
 from ..services.students import model_needs_retraining
 
 bp = Blueprint("main", __name__)
@@ -26,6 +29,14 @@ def dashboard():
     if current_user.role == Role.LECTURER:
         query = query.filter_by(lecturer_id=current_user.id)  # lecturers see only their own courses
     stats = {"courses": db.session.scalar(query)}
+    sessions = db.select(db.func.count()).select_from(ClassSession)
+    if current_user.role == Role.LECTURER:
+        sessions = sessions.filter_by(lecturer_id=current_user.id)
+    today = utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    stats["today"] = db.session.scalar(sessions.where(ClassSession.scheduled_start >= today,
+                                                      ClassSession.scheduled_start < today + timedelta(days=1),
+                                                      ClassSession.status != SessionStatus.CANCELLED))
+    stats["to_review"] = db.session.scalar(sessions.filter_by(status=SessionStatus.ENDED))
     if current_user.role == Role.ADMIN:
         stats["students"] = db.session.scalar(
             db.select(db.func.count()).select_from(Student).filter_by(status=StudentStatus.ACTIVE))

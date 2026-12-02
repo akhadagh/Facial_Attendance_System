@@ -110,6 +110,28 @@ so it closes after Stage 6 (face capture and training).
 **Gate (Stages 5 and 6): passed on the laptop, 2 Dec 2026.** 202 tests passed; real students were registered,
 given consent, captured with the webcam and trained into a model entirely through the app.
 
+## Stage 7: Attendance engine
+
+**Done (verified in the cloud with synthetic faces and a fake camera; pages checked in a browser):**
+
+- Sessions: create, cancel, start (one PENDING row per enrolled student, rules and model version saved),
+  live view, end, review, finalise (one SMS per student and one lecturer email queued, never twice).
+- Engine: recognition about 2.5 times per second, frame voting 3 of 5, arrival time, 5-minute verification rounds,
+  invalid rounds on camera failure (with automatic reconnect), degraded rounds, students from other courses ignored,
+  resume after an app restart.
+- Scoring: PRESENT / LATE / ABSENT / NEEDS REVIEW exactly as plan section 5.3, each table row tested.
+- Review: reason required to change an automatic result; students without a face model go to review.
+- Dashboard: sessions today, sessions waiting to be finalised.
+- 231 tests on MySQL. No database changes. See [docs/attendance.md](docs/attendance.md).
+
+**Gate (plan):** every rule in 5.3 has a passing test (done), and a 30-minute mock lecture with volunteers
+produces correct results (needs the laptop, volunteers and a threshold).
+
+**Threshold tool (added 2 Dec 2026):** Model page → Choose threshold. Runs every Validation image through the active
+model, shows FAR/FRR/recall per threshold, suggests one (no strangers accepted, nobody confused, with a margin) and
+saves it on the model. Sessions use it unless `.env` overrides. Tested with synthetic faces only; real numbers need
+bb's Validation captures.
+
 ## Open items
 
 - [x] Give Claude push access to GitHub.
