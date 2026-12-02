@@ -46,6 +46,8 @@ threshold, FAR and FRR, recorded in `docs/experiments.md`.
 
 ## Stage 3: Database
 
+- 2026-12-02: PRs #1, #2 and #3 merged into main. Added `scripts/setup_laptop.sh`, a one-command laptop setup for Stages 1 to 3.
+
 **Done (verified in the cloud on MySQL 8.0 and SQLite):**
 
 - 13 tables in `app/models/`, built by the first migration (`migrations/versions/0001_initial_schema.py`).

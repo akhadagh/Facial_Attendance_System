@@ -56,6 +56,8 @@ bug, a button is clicked twice, or the laptop crashes halfway through, because M
 
 ## Setting up the tables (bb's laptop, once)
 
+**Quick way:** run `bash scripts/setup_laptop.sh` from the project folder. It does every step below in order, skips steps already done, and stops at the first failure. It asks for your Ubuntu password (sudo), the `ktu_admin` MySQL password, and, the first time only, your admin login details. The manual steps follow if you prefer to run them one by one.
+
 You already created the databases and the `ktu_app` and `ktu_admin` accounts in Stage 1. Stage 3 adds the test account,
 the tables and the first admin. Run from the project folder with `(.venv)` showing.
 
