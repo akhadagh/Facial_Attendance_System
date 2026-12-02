@@ -40,13 +40,15 @@ Run `source .venv/bin/activate` again every time you open a new terminal for thi
 
 ```bash
 cp scripts/setup_mysql.sql /tmp/setup_mysql.sql
-nano /tmp/setup_mysql.sql      # replace BOTH CHANGE_ME_... passwords with strong ones, then Ctrl+O, Enter, Ctrl+X
+nano /tmp/setup_mysql.sql      # replace ALL THREE CHANGE_ME_... passwords with strong ones, then Ctrl+O, Enter, Ctrl+X
 sudo mysql < /tmp/setup_mysql.sql
 rm /tmp/setup_mysql.sql        # do not leave passwords lying around
 ```
 
-**Works when:** the command prints nothing (no error). Check with
-`mysql -u ktu_app -p -e "SHOW DATABASES;"` and type the app password: you should see `ktu_attendance`.
+Make each password with `python3 -c "import secrets; print(secrets.token_urlsafe(16))"`. Never leave the
+`CHANGE_ME` text in place: this file is public on GitHub.
+
+**Works when:** the command prints nothing (no error). The tables themselves are created later, in step 11.
 
 ## 5. Create your private settings file
 
@@ -102,7 +104,7 @@ then log out and back in, and try again. If you have two video devices, also try
 python -m pytest
 ```
 
-**Works when:** the last line says `... passed` with no failures (67 tests at Stage 2).
+**Works when:** the last line says `... passed` with no failures (112 tests at Stage 3 when `TEST_DATABASE_URL` is set).
 
 ## 10. Start the app
 
@@ -113,12 +115,19 @@ python run.py
 Open <http://127.0.0.1:5000> in the browser. You should see the Stage 1 page. Then open
 <http://127.0.0.1:5000/health>: it should show `{"app": "ok", "database": "ok"}`. Press `Ctrl+C` in the terminal to stop.
 
+## 11. Create the tables and your admin account
+
+Follow "Setting up the tables" in [database.md](database.md). It creates the tables with the migrations, gives the
+app account its exact rights, and creates your admin login.
+
 ## Troubleshooting
 
 | Problem | Likely cause | Fix |
 | --- | --- | --- |
 | `SECRET_KEY is missing or still a placeholder` | `.env` not edited | Step 5 |
 | `/health` shows `"database": "unreachable"` | Wrong `DB_PASSWORD`, or MySQL stopped | Check `.env`; `sudo systemctl start mysql`; see `instance/logs/app.log` |
+| `ERROR 1396 ... ALTER USER failed` | The account does not exist yet | Run the setup file first (step 4) |
+| `command denied to user 'ktu_app'` | Table rights not granted yet | `sudo mysql < scripts/grant_app_privileges.sql` |
 | `ModuleNotFoundError` | Virtual environment not active | `source .venv/bin/activate` |
 | `cv2.face` missing | Another OpenCV package installed too | `pip uninstall -y opencv-python opencv-contrib-python && pip install -r requirements.txt` |
 | Camera check `FAIL` | Camera in use or no permission | Close other camera apps; step 8 tip |

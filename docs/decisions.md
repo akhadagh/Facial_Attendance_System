@@ -4,6 +4,10 @@ Newest first. Each entry says what was decided, by whom, and why.
 
 | Date | Decision | By | Why |
 | --- | --- | --- | --- |
+| 2026-12-02 | Three MySQL accounts: ktu_app (table-level rights, add-only audit log), ktu_admin (migrations, password never stored), ktu_test (test DB only) | Claude (plan 6, 10.3) | Least privilege; audit trail cannot be altered by the app |
+| 2026-12-02 | Lecturers are users with role 'lecturer', not a separate table | Claude (plan 6) | A lecturer has no data an admin lacks; a separate table would duplicate names and emails |
+| 2026-12-02 | Tests run on the real MySQL test database when TEST_DATABASE_URL is set, otherwise SQLite | Claude | MySQL enforces CHECK and ENUM rules differently; the integrity guarantees must be proven on MySQL |
+| 2026-12-02 | Student email optional; phone number required and unique | Claude, following bb's SMS decision | Results go by SMS |
 | 2026-12-02 | Use the laptop webcam until the wall camera is bought | bb | Wall camera to be bought later; CAMERA_SOURCE switches without code changes |
 | 2026-12-02 | Stage 2 started before the Stage 1 laptop gate closed | bb ("let's continue") | Stage 2 code can be written while bb sets up the laptop; both gates are checked on the laptop |
 | 2026-12-02 | Enrolment crops stored at 200x200 grayscale without CLAHE | Claude | Lets the experiments compare 100 vs 120 px and CLAHE on vs off without recapturing |

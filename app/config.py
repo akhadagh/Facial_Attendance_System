@@ -86,9 +86,9 @@ class TestingConfig(BaseConfig):
     def __init__(self) -> None:
         super().__init__()
         self.SECRET_KEY = "testing-only-key"
-        # Fast in-memory database for unit tests. MySQL-specific integration
-        # tests (from Stage 3) use a separate MySQL test database.
-        self.SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+        # TEST_DATABASE_URL points at the separate MySQL test database (ktu_attendance_test),
+        # so constraints are tested on real MySQL. Without it, a fast in-memory SQLite is used.
+        self.SQLALCHEMY_DATABASE_URI = os.environ.get("TEST_DATABASE_URL") or "sqlite:///:memory:"
         self.SQLALCHEMY_ENGINE_OPTIONS = {}
         self.WTF_CSRF_ENABLED = False
 

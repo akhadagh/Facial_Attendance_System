@@ -7,6 +7,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from flask import Flask
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 
 from .config import load_config
 from .extensions import csrf, db, migrate
@@ -28,8 +30,10 @@ def create_app(env_name: str | None = None) -> Flask:
     _prepare_private_folders(app)
     _configure_logging(app)
 
+    from . import models  # noqa: F401  (registers every table with SQLAlchemy and migrations)
+
     db.init_app(app)
-    migrate.init_app(app, db)
+    migrate.init_app(app, db, directory=str(PROJECT_ROOT / "migrations"))
     csrf.init_app(app)
     # The login manager is attached in Stage 4, together with the users table.
 
@@ -75,3 +79,12 @@ def _configure_logging(app: Flask) -> None:
     handler.setLevel(logging.INFO)
     app.logger.addHandler(handler)
     app.logger.setLevel(logging.INFO)
+
+
+@event.listens_for(Engine, "connect")
+def _sqlite_foreign_keys(dbapi_connection, _record):
+    """SQLite (used only in quick tests) ignores foreign keys unless asked. MySQL always enforces them."""
+    if dbapi_connection.__class__.__module__.startswith("sqlite3"):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
