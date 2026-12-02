@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Students · KTU Attendance{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1>Students</h1>
+    <a class="button" href="{{ url_for('students.create_student') }}">Register student</a>
+  </div>
+  <form method="get" class="filters" role="search">
+    <div class="field"><label for="q">Search</label>
+      <input id="q" name="q" value="{{ q }}" placeholder="Index number, name or phone"></div>
+    <div class="field"><label for="status">Status</label>
+      <select id="status" name="status">
+        {% for value, label in [('active', 'Active'), ('inactive', 'Inactive'), ('all', 'All')] %}
+          <option value="{{ value }}" {{ 'selected' if status == value }}>{{ label }}</option>
+        {% endfor %}
+      </select></div>
+    <div class="field"><label for="consent">Consent</label>
+      <select id="consent" name="consent">
+        {% for value, label in [('', 'Any'), ('given', 'Given'), ('none', 'Not recorded or withdrawn')] %}
+          <option value="{{ value }}" {{ 'selected' if consent == value }}>{{ label }}</option>
+        {% endfor %}
+      </select></div>
+    <div class="field"><button class="button" type="submit">Filter</button></div>
+  </form>
+  <p class="muted">{{ total }} student{{ 's' if total != 1 }} found.</p>
+  {% if rows %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Index number</th><th>Name</th><th>Programme</th><th>Consent</th><th>Face images</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for student, consent_status in rows %}
+      <tr>
+        <td><a href="{{ url_for('students.view_student', student_id=student.id) }}">{{ student.index_number }}</a></td>
+        <td>{{ student.full_name }}</td>
+        <td>{{ student.programme or '' }}</td>
+        <td>{% if consent_status and consent_status.value == 'given' %}<span class="chip chip-present">Given</span>
+            {% elif consent_status %}<span class="chip chip-absent">Withdrawn</span>
+            {% else %}<span class="chip chip-late">Not recorded</span>{% endif %}</td>
+        <td>{{ samples.get(student.id, 0) }}</td>
+        <td>{{ student.status.value|capitalize }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if pages > 1 %}
+  <nav class="pager" aria-label="Pages">
+    {% if page > 1 %}<a href="{{ url_for('students.list_students', q=q, status=status, consent=consent, page=page - 1) }}">Previous</a>{% endif %}
+    <span class="muted">Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a href="{{ url_for('students.list_students', q=q, status=status, consent=consent, page=page + 1) }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+    <section class="card"><p class="muted">{{ 'No students match these filters.' if q or consent or status != 'active' else 'No students yet. Click Register student to add the first one.' }}</p></section>
+  {% endif %}
+{% endblock %}

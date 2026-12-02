@@ -13,7 +13,9 @@
       <a class="brand" href="{{ url_for('main.dashboard') }}">KTU Attendance</a>
       <nav class="nav">
         <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
-        {% if current_user.is_admin %}<a href="{{ url_for('users.list_users') }}">Users</a>{% endif %}
+        <a href="{{ url_for('courses.list_courses') }}">Courses</a>
+        {% if current_user.is_admin %}<a href="{{ url_for('students.list_students') }}">Students</a>
+        <a href="{{ url_for('users.list_users') }}">Users</a>{% endif %}
         <a href="{{ url_for('auth.change_password') }}">Password</a>
         <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

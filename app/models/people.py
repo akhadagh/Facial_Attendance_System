@@ -88,7 +88,7 @@ class Student(CreatedAtMixin, db.Model):
 
     enrolments: Mapped[list["Enrolment"]] = relationship(back_populates="student")
     consents: Mapped[list["Consent"]] = relationship(
-        back_populates="student", order_by="Consent.recorded_at"
+        back_populates="student", order_by="Consent.id"  # newest last; ids only grow
     )
 
     @property

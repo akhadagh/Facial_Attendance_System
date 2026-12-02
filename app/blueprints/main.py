@@ -6,7 +6,8 @@ from sqlalchemy import text
 
 from ..auth import role_required
 from ..extensions import db
-from ..models import Course, Role
+from ..models import Consent, ConsentStatus, Course, Role, Student, StudentStatus
+from ..services.students import model_needs_retraining
 
 bp = Blueprint("main", __name__)
 
@@ -24,7 +25,18 @@ def dashboard():
     query = db.select(db.func.count()).select_from(Course).filter_by(is_active=True)
     if current_user.role == Role.LECTURER:
         query = query.filter_by(lecturer_id=current_user.id)  # lecturers see only their own courses
-    return render_template("dashboard.html", course_count=db.session.scalar(query))
+    stats = {"courses": db.session.scalar(query)}
+    if current_user.role == Role.ADMIN:
+        stats["students"] = db.session.scalar(
+            db.select(db.func.count()).select_from(Student).filter_by(status=StudentStatus.ACTIVE))
+        newest = db.select(db.func.max(Consent.id)).group_by(Consent.student_id).scalar_subquery()
+        with_consent = db.session.scalar(
+            db.select(db.func.count()).select_from(Consent).join(Student)
+            .where(Consent.id.in_(newest), Consent.status == ConsentStatus.GIVEN,
+                   Student.status == StudentStatus.ACTIVE))
+        stats["without_consent"] = stats["students"] - with_consent
+        stats["retrain"] = model_needs_retraining()
+    return render_template("dashboard.html", stats=stats)
 
 
 @bp.get("/health")

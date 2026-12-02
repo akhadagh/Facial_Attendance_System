@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ course.code }} · KTU Attendance{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>{{ course.code }}: {{ course.title }}</h1>
+      <p class="muted">Lecturer: {{ course.lecturer.full_name }}{% if course.programme %} · {{ course.programme }}{% endif %}{% if course.level %} · Level {{ course.level }}{% endif %}
+        {% if not course.is_active %} · <span class="chip chip-absent">Inactive</span>{% endif %}</p>
+    </div>
+    {% if current_user.is_admin %}
+    <div class="actions">
+      <a href="{{ url_for('courses.edit_course', course_id=course.id) }}">Edit</a>
+      <form method="post" action="{{ url_for('courses.toggle_course', course_id=course.id) }}" class="inline"
+            data-confirm="{{ ('Deactivate ' if course.is_active else 'Reactivate ') ~ course.code ~ '?' }}">
+        {{ confirm_form.hidden_tag() }}
+        <button type="submit" class="link-button {{ 'danger' if course.is_active }}">{{ 'Deactivate' if course.is_active else 'Reactivate' }}</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <h2>Enrolled students ({{ students|length }})</h2>
+  {% if students %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Index number</th><th>Name</th><th>Consent</th><th>Status</th>{% if current_user.is_admin %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for s in students %}
+      <tr>
+        <td>{% if current_user.is_admin %}<a href="{{ url_for('students.view_student', student_id=s.id) }}">{{ s.index_number }}</a>{% else %}{{ s.index_number }}{% endif %}</td>
+        <td>{{ s.full_name }}</td>
+        <td>{% if s.has_consent %}<span class="chip chip-present">Given</span>{% else %}<span class="chip chip-late">Not recorded</span>{% endif %}</td>
+        <td>{{ s.status.value|capitalize }}</td>
+        {% if current_user.is_admin %}
+        <td>
+          <form method="post" action="{{ url_for('courses.unenrol_student', course_id=course.id, student_id=s.id) }}" class="inline"
+                data-confirm="Remove {{ s.full_name }} from {{ course.code }}?">
+            {{ confirm_form.hidden_tag() }}
+            <button type="submit" class="link-button danger">Remove</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+    <section class="card"><p class="muted">No students enrolled yet.{% if current_user.is_admin %} Add them below.{% endif %}</p></section>
+  {% endif %}
+
+  {% if current_user.is_admin and course.is_active %}
+  <section class="card spaced">
+    <h2>Enrol students</h2>
+    <p class="muted">Register students first, then paste their index numbers here, one per line.</p>
+    <form method="post" action="{{ url_for('courses.enrol_students', course_id=course.id) }}" novalidate>
+      {{ enrol_form.hidden_tag() }}
+      <div class="field">{{ enrol_form.index_numbers.label }}{{ enrol_form.index_numbers(rows=6) }}</div>
+      {{ enrol_form.submit(class="button") }}
+    </form>
+  </section>
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/confirm.js') }}"></script>
+{% endblock %}

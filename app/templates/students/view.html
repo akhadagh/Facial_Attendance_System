@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ student.index_number }} · KTU Attendance{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>{{ student.full_name }}</h1>
+      <p class="muted">{{ student.index_number }}{% if student.programme %} · {{ student.programme }}{% endif %}{% if student.class_group %} · {{ student.class_group }}{% endif %}
+        · {% if student.status.value == 'active' %}<span class="chip chip-present">Active</span>{% else %}<span class="chip chip-absent">Inactive</span>{% endif %}</p>
+    </div>
+    <div class="actions">
+      <a href="{{ url_for('students.edit_student', student_id=student.id) }}">Edit</a>
+      <form method="post" action="{{ url_for('students.toggle_status', student_id=student.id) }}" class="inline"
+            data-confirm="{{ ('Deactivate ' if student.status.value == 'active' else 'Reactivate ') ~ student.full_name ~ '?' }}">
+        {{ confirm_form.hidden_tag() }}
+        <button type="submit" class="link-button {{ 'danger' if student.status.value == 'active' }}">{{ 'Deactivate' if student.status.value == 'active' else 'Reactivate' }}</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <section class="card">
+      <h2>Contact</h2>
+      <dl class="details">
+        <dt>Phone (SMS result)</dt><dd>{{ student.phone_number }}</dd>
+        <dt>Email</dt><dd>{{ student.email or 'Not given' }}</dd>
+        <dt>Registered</dt><dd>{{ student.registered_at.strftime('%d %b %Y') }}</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Consent and face images</h2>
+      {% if student.has_consent %}
+        <p><span class="chip chip-present">Consent given</span></p>
+        <p class="muted">Face images stored: {{ sample_count }}. Face capture opens in Stage 6.</p>
+        <form method="post" action="{{ url_for('students.withdraw_consent', student_id=student.id) }}"
+              data-confirm="Withdraw consent for {{ student.full_name }}? All {{ sample_count }} face images will be deleted. This cannot be undone.">
+          {{ confirm_form.hidden_tag() }}
+          <button type="submit" class="link-button danger">Withdraw consent and delete face images</button>
+        </form>
+      {% else %}
+        <p><span class="chip chip-late">{{ 'Consent withdrawn' if student.consents else 'Consent not recorded' }}</span></p>
+        <p class="muted">Faces cannot be captured until the signed consent form is recorded here.</p>
+        {% if student.status.value == 'active' %}
+        <form method="post" action="{{ url_for('students.give_consent', student_id=student.id) }}" novalidate>
+          {{ consent_form.hidden_tag() }}
+          <div class="field">{{ consent_form.form_version.label }}{{ consent_form.form_version(autocomplete="off") }}</div>
+          {{ consent_form.submit(class="button") }}
+        </form>
+        {% endif %}
+      {% endif %}
+      {% if student.consents %}
+        <h3>History</h3>
+        <ul class="plain">
+          {% for c in student.consents|reverse %}
+            <li>{{ c.recorded_at.strftime('%d %b %Y %H:%M') }}: {{ c.status.value }} (form {{ c.form_version }}), recorded by {{ recorders.get(c.recorded_by, 'unknown') }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Courses</h2>
+    {% if enrolled %}
+      <ul class="plain">{% for c in enrolled %}<li><a href="{{ url_for('courses.view_course', course_id=c.id) }}">{{ c.code }}</a>: {{ c.title }}</li>{% endfor %}</ul>
+    {% else %}<p class="muted">Not enrolled in any course.</p>{% endif %}
+    {% if available and student.status.value == 'active' %}
+    <form method="post" action="{{ url_for('students.enrol_in_course', student_id=student.id) }}" class="row-form">
+      {{ confirm_form.hidden_tag() }}
+      <div class="field"><label for="course_id">Enrol in</label>
+        <select id="course_id" name="course_id">{% for c in available %}<option value="{{ c.id }}">{{ c.code }}: {{ c.title }}</option>{% endfor %}</select></div>
+      <div class="field"><button class="button" type="submit">Enrol</button></div>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Attendance history</h2>
+    {% if history %}
+    <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Date</th><th>Course</th><th>Result</th></tr></thead>
+      <tbody>
+      {% for record, session, course in history %}
+        <tr><td>{{ session.scheduled_start.strftime('%d %b %Y %H:%M') }}</td><td>{{ course.code }}</td>
+            <td><span class="chip chip-{{ {'present': 'present', 'late': 'late', 'absent': 'absent'}.get(record.final_status.value, 'late') }}">{{ record.final_status.value|upper }}</span></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}<p class="muted">No class sessions yet. Results appear here after each finalised session.</p>{% endif %}
+  </section>
+  <script src="{{ url_for('static', filename='js/confirm.js') }}"></script>
+{% endblock %}
