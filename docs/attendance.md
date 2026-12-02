@@ -12,7 +12,7 @@ plan section 5.
    stores the rules in force and the model version with the session, so results can always be explained later.
    Starting is refused, with a plain message, if any of these is true:
    - there is no active model;
-   - `RECOGNITION_THRESHOLD` is not set;
+   - no recognition threshold is chosen (Model page → Choose threshold, or `RECOGNITION_THRESHOLD` in `.env`);
    - another session is running;
    - the camera is busy with a face capture.
 3. **Live view**:
@@ -89,8 +89,10 @@ gives 403, including the live data and the camera preview.
 
 ## Before the first real session
 
-1. **Set `RECOGNITION_THRESHOLD`** in `.env`. This needs the validation captures. Until then, sessions refuse to start.
-2. Train the model again after setting it (Model page).
+1. Capture **Validation** images (another day) for the enrolled students, and for 2 or 3 people who are not enrolled
+   (add them as students with consent, Validation purpose only).
+2. On the Model page, open **Choose threshold**, check the table and save the suggested value. Until then, sessions
+   refuse to start.
 3. Run a 10-minute mock lecture with 2 or 3 volunteers. Check the live view, then End, Review and Finalise.
 
 ## Honest limitation

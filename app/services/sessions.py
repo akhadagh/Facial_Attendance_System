@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta
 
 from flask import current_app
@@ -16,7 +17,7 @@ from ..models import (AttendanceRecord, AttendanceStatus, Channel, ClassSession,
 from ..vision.detector import FaceDetector
 from ..vision.recogniser import LBPHRecogniser
 from ..workers.camera_worker import CameraBusy, JobInfo, get_worker
-from . import ServiceError, training
+from . import ServiceError, calibration, training
 
 CHECK_IN_OPENS_MINUTES = 10
 MAX_SESSION_HOURS = 6
@@ -86,10 +87,11 @@ def start_session(session: ClassSession, *, actor: User, ip: str | None = None) 
     model = training.active_model()
     if model is None or not training.model_file_exists(model):
         raise ServiceError("There is no active recognition model. An admin must train one on the Model page.")
-    rules = Rules.from_config(current_app.config)
-    if rules.threshold is None:
-        raise ServiceError("RECOGNITION_THRESHOLD is not set in .env, so nobody could be recognised. "
-                           "Choose it from the validation experiments first.")
+    threshold, _source = calibration.effective_threshold(model)
+    if threshold is None:
+        raise ServiceError("No recognition threshold is set, so nobody could be recognised. An admin must "
+                           "choose one on the Model page (Choose threshold) from Validation images.")
+    rules = replace(Rules.from_config(current_app.config), threshold=threshold)
     if db.session.scalar(db.select(ClassSession).filter_by(status=SessionStatus.RUNNING)) is not None:
         raise ServiceError("Another session is running. End it first: there is only one camera.")
     if get_worker(current_app).busy:

@@ -125,7 +125,12 @@ given consent, captured with the webcam and trained into a model entirely throug
 - 231 tests on MySQL. No database changes. See [docs/attendance.md](docs/attendance.md).
 
 **Gate (plan):** every rule in 5.3 has a passing test (done), and a 30-minute mock lecture with volunteers
-produces correct results (needs the laptop, volunteers and `RECOGNITION_THRESHOLD`).
+produces correct results (needs the laptop, volunteers and a threshold).
+
+**Threshold tool (added 2 Dec 2026):** Model page → Choose threshold. Runs every Validation image through the active
+model, shows FAR/FRR/recall per threshold, suggests one (no strangers accepted, nobody confused, with a margin) and
+saves it on the model. Sessions use it unless `.env` overrides. Tested with synthetic faces only; real numbers need
+bb's Validation captures.
 
 ## Open items
 

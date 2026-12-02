@@ -74,9 +74,10 @@ def train_and_activate(*, actor: User, ip: str | None = None) -> RecognitionMode
     if len(set(labels)) < 2:
         raise ServiceError("The image files could not be read. Check the instance/face_data folder.")
 
-    threshold = current_app.config["RECOGNITION_THRESHOLD"]
+    # The threshold belongs to one model version: distances change when the model changes, so a new
+    # version starts without one and the admin chooses it from Validation images (services/calibration.py).
     params = LBPHParams()
-    recogniser = LBPHRecogniser(params, threshold=threshold)
+    recogniser = LBPHRecogniser(params)
     recogniser.train(faces, labels)
 
     version = (db.session.scalar(db.select(db.func.max(RecognitionModel.version))) or 0) + 1
@@ -89,7 +90,7 @@ def train_and_activate(*, actor: User, ip: str | None = None) -> RecognitionMode
         db.session.execute(db.update(RecognitionModel).values(is_active=False))
         model = RecognitionModel(
             version=version, file_name=file_name, trained_at=utcnow(), trained_by=actor.id,
-            student_count=len(set(labels)), sample_count=len(faces), threshold=threshold, is_active=True,
+            student_count=len(set(labels)), sample_count=len(faces), threshold=None, is_active=True,
             params={"lbph": params.__dict__, "preprocessing": PREPROCESSING})
         db.session.add(model)
         db.session.flush()

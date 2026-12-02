@@ -264,7 +264,7 @@ def test_start_creates_one_pending_row_per_student_and_snapshots_rules(setup):
 def test_start_is_refused_without_threshold_or_too_early(app, setup):
     s = setup["session"]
     app.config["RECOGNITION_THRESHOLD"] = None
-    with pytest.raises(ServiceError, match="RECOGNITION_THRESHOLD"):
+    with pytest.raises(ServiceError, match="No recognition threshold"):
         service.start_session(s, actor=setup["lecturer"])
     app.config["RECOGNITION_THRESHOLD"] = 70.0
     s.scheduled_start = utcnow() + timedelta(minutes=30)

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_field.html" import field %}
+{% block title %}Choose threshold · KTU Attendance{% endblock %}
+{% block content %}
+  <p><a href="{{ url_for('enrolment.model_page') }}">← Recognition model</a></p>
+  <h1>Choose the recognition threshold</h1>
+  <p>Model version {{ model.version }}. LBPH gives every face a <em>distance</em> to the nearest enrolled student:
+    smaller means more alike. A face is accepted only when its distance is at or below the threshold.
+    This page shows each Validation image to the model and counts what each threshold would have done.</p>
+
+  {% if configured is not none %}
+    <div class="alert alert-warning" role="status">RECOGNITION_THRESHOLD={{ configured }} is set in .env, and it
+      overrides the value saved here. Remove it from .env to use the saved threshold.</div>
+  {% endif %}
+
+  <section class="card">
+    <h2>Validation data used</h2>
+    <p><strong>{{ result.genuine }}</strong> image{{ 's' if result.genuine != 1 }} of {{ result.genuine_people }}
+      enrolled student{{ 's' if result.genuine_people != 1 }} (should be accepted) and
+      <strong>{{ result.impostor }}</strong> image{{ 's' if result.impostor != 1 }} of {{ result.impostor_people }}
+      {{ 'person' if result.impostor_people == 1 else 'people' }} not in the model (should be rejected).</p>
+    {% if result.unreadable %}<p class="muted">{{ result.unreadable }} image file(s) could not be read and were skipped.</p>{% endif %}
+    {% for problem in result.problems %}<div class="alert alert-warning" role="status">{{ problem }}</div>{% endfor %}
+    <p class="muted small">Capture these on the student's Capture page with the purpose “Validation”, on a different
+      day from enrolment. For people who are not enrolled, add them as students with consent and capture
+      Validation images only.</p>
+  </section>
+
+  {% if result.suggestion %}
+    {% set s = result.suggestion %}
+    <section class="card">
+      <h2>Suggested threshold: {{ '%.1f'|format(s.threshold) }}</h2>
+      <p>On this validation data it recognises {{ pct(s.recall) }} of enrolled faces correctly, accepts
+        {{ pct(s.far) }} of strangers and confuses {{ pct(s.misid_rate) }} with another student. It is placed halfway
+        between the last safe distance and the first one that would let a mistake in, to leave a margin.</p>
+      <p class="muted small">These numbers are measured on validation data, which was used to choose the threshold.
+        Report final accuracy from the separate Test images, not from this page.</p>
+    </section>
+  {% elif not result.problems and result.trials %}
+    <div class="alert alert-error" role="status">No threshold recognises anyone without also accepting a stranger or
+      confusing two students. Capture better enrolment images (lighting, poses) and retrain.</div>
+  {% endif %}
+
+  {% if result.table %}
+  <h2>What each threshold would do</h2>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Threshold</th><th>Recognised correctly (recall)</th><th>Rejected (FRR)</th>
+      <th>Confused with another student</th><th>Strangers accepted (FAR)</th><th>Precision</th><th>F1</th></tr></thead>
+    <tbody>
+    {% for r in result.table %}
+      <tr>
+        <td>{{ '%.0f'|format(r.threshold) }}</td>
+        <td>{{ pct(r.recall) }}</td>
+        <td>{{ pct(r.frr) }}</td>
+        <td>{{ pct(r.misid_rate) }}</td>
+        <td>{{ pct(r.far) }}</td>
+        <td>{{ pct(r.precision) }}</td>
+        <td>{{ pct(r.f1) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+
+  <section class="card spaced">
+    <h2>Save the threshold</h2>
+    <p>Current value on this model: <strong>{{ '%.1f'|format(model.threshold) if model.threshold is not none else 'not set' }}</strong>.
+      Sessions started after saving use the new value; running sessions keep theirs. Training a new model version
+      needs a new threshold, because distances change when the model changes.</p>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.threshold) }}
+      <button type="submit" class="button">Save threshold</button>
+    </form>
+  </section>
+{% endblock %}
