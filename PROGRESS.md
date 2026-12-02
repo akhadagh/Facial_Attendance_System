@@ -8,7 +8,8 @@ Updated at the end of every stage and every Sunday checkpoint. Full plan: [docs/
 | --- | --- | --- |
 | 1. Foundation | 2 to 6 Dec 2026 | **Complete** (gate passed on bb's laptop, 2 Dec 2026) |
 | 2. Recognition spike | 7 to 13 Dec (started early, 2 Dec) | Code done and tested with synthetic images; waiting for experiments on the laptop |
-| 3. Database, 4. Login and roles | 14 to 20 Dec | Not started |
+| 3. Database | 14 to 20 Dec (started early, 2 Dec) | Code done; 112 tests pass on MySQL 8.0 in the cloud; waiting for bb's laptop setup (gate) |
+| 4. Login and roles | 14 to 20 Dec | Not started |
 | 5. Students, courses, consent; 6. Face enrolment | 21 Dec to 3 Jan 2027 | Not started |
 | 7. Attendance engine + wall camera | 4 to 17 Jan | Not started |
 | 8. Dashboard and reports, 9. SMS and email | 18 to 24 Jan | Not started |
@@ -42,6 +43,23 @@ bb decided on 2 Dec to use the laptop camera until the wall camera is bought.
 
 **Gate still open (needs the laptop and volunteers):** measured FPS, detection and recognition time, first
 threshold, FAR and FRR, recorded in `docs/experiments.md`.
+
+## Stage 3: Database
+
+- 2026-12-02: PRs #1, #2 and #3 merged into main. Added `scripts/setup_laptop.sh`, a one-command laptop setup for Stages 1 to 3.
+
+**Done (verified in the cloud on MySQL 8.0 and SQLite):**
+
+- 13 tables in `app/models/`, built by the first migration (`migrations/versions/0001_initial_schema.py`).
+- Database-enforced rules: one attendance row per student per session, one sighting per student per round,
+  one message of each kind per recipient per session, unique index numbers and phone numbers, end after start,
+  no negative minutes late, foreign keys that block deleting students with attendance.
+- Least-privilege accounts: `ktu_app` (table by table, add-only audit log), `ktu_admin` (migrations), `ktu_test` (tests).
+- `scripts/db_upgrade.py`, `scripts/grant_app_privileges.sql`, `scripts/create_admin.py`, `app/validation.py`
+  (Ghana phone numbers, index numbers, emails, names, course codes).
+- 112 tests on MySQL (111 on SQLite plus a check that the migrations match the models).
+
+**Gate still open:** bb runs "Setting up the tables" in [docs/database.md](docs/database.md); tests pass on the laptop's MySQL 8.4.
 
 ## Open items
 

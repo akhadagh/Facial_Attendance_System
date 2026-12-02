@@ -7,7 +7,7 @@ and the **LBPH** recogniser identifies registered students. During a lecture the
 At the end it records each student as **PRESENT**, **LATE** or **ABSENT**, and sends uncertain cases to the lecturer for review.
 After the lecturer finalises the session, each student receives their result by **SMS**, and the lecturer receives a class summary by **email**.
 
-> **Status:** Stage 2 (recognition experiments) of 11. See [PROGRESS.md](PROGRESS.md). Features described in the plan are not built
+> **Status:** Stage 3 (database) of 11. See [PROGRESS.md](PROGRESS.md). Features described in the plan are not built
 > until PROGRESS.md says so.
 
 ## Documents
@@ -15,6 +15,7 @@ After the lecturer finalises the session, each student receives their result by 
 | Document | What it covers |
 | --- | --- |
 | [docs/project-plan.md](docs/project-plan.md) | Approved plan: requirements, architecture, attendance rules, database, security, schedule |
+| [docs/database.md](docs/database.md) | The 13 tables, their rules, the MySQL accounts, and setup steps |
 | [docs/installation.md](docs/installation.md) | Step-by-step setup on Ubuntu 26.04, with expected output |
 | [docs/decisions.md](docs/decisions.md) | Decision log |
 | [docs/experiments.md](docs/experiments.md) | Recognition experiments: how to run them and the measured results |
@@ -40,6 +41,9 @@ python run.py               # http://127.0.0.1:5000
 | --- | --- |
 | `app/__init__.py` | Builds the Flask app (`create_app`), private folders, logging, security headers |
 | `app/config.py` | All settings, read from `.env`; refuses unsafe or contradictory values |
+| `app/models/` | The 13 database tables and their rules |
+| `app/validation.py` | Checks and tidies input: Ghana phone numbers, index numbers, emails, names, course codes |
+| `migrations/` | Versioned database schema (Alembic) |
 | `app/extensions.py` | Database, migrations, CSRF and login objects |
 | `app/blueprints/` | Web routes (now: home page and `/health`) |
 | `app/vision/` | Camera, Haar detection, preprocessing, quality checks, LBPH, frame voting, metrics. No Flask dependency, so it is tested alone |
