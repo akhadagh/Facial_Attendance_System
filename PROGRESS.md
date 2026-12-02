@@ -7,7 +7,7 @@ Updated at the end of every stage and every Sunday checkpoint. Full plan: [docs/
 | Stage | Dates | Status |
 | --- | --- | --- |
 | 1. Foundation | 2 to 6 Dec 2026 | Code done and tested in the cloud on Python 3.14; waiting for bb's laptop checks (gate) |
-| 2. Recognition spike | 7 to 13 Dec | Not started |
+| 2. Recognition spike | 7 to 13 Dec (started early, 2 Dec) | Code done and tested with synthetic images; waiting for experiments on the laptop |
 | 3. Database, 4. Login and roles | 14 to 20 Dec | Not started |
 | 5. Students, courses, consent; 6. Face enrolment | 21 Dec to 3 Jan 2027 | Not started |
 | 7. Attendance engine + wall camera | 4 to 17 Jan | Not started |
@@ -30,6 +30,19 @@ Updated at the end of every stage and every Sunday checkpoint. Full plan: [docs/
 camera check prints resolution and FPS. Follow [docs/installation.md](docs/installation.md).
 
 **Not yet verified:** anything involving the real webcam or MySQL. The cloud machine has neither.
+
+## Stage 2: Recognition spike (laptop camera)
+
+bb decided on 2 Dec to use the laptop camera until the wall camera is bought.
+
+**Done (verified in the cloud with synthetic images, 67 tests passing):**
+
+- Vision engine in `app/vision/`: Haar detector, preprocessing (crop, resize, CLAHE), enrolment quality checks,
+  LBPH recogniser with threshold and save/load, frame voting with face tracking, batch-based dataset split, metrics.
+- Experiment scripts: `spike_capture.py`, `spike_evaluate.py`, `spike_live.py`; guide in [docs/experiments.md](docs/experiments.md).
+
+**Gate still open (needs the laptop and volunteers):** measured FPS, detection and recognition time, first
+threshold, FAR and FRR, recorded in `docs/experiments.md`.
 
 ## Open items
 

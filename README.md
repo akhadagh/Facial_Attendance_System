@@ -7,7 +7,7 @@ and the **LBPH** recogniser identifies registered students. During a lecture the
 At the end it records each student as **PRESENT**, **LATE** or **ABSENT**, and sends uncertain cases to the lecturer for review.
 After the lecturer finalises the session, each student receives their result by **SMS**, and the lecturer receives a class summary by **email**.
 
-> **Status:** Stage 1 (foundation) of 11. See [PROGRESS.md](PROGRESS.md). Features described in the plan are not built
+> **Status:** Stage 2 (recognition experiments) of 11. See [PROGRESS.md](PROGRESS.md). Features described in the plan are not built
 > until PROGRESS.md says so.
 
 ## Documents
@@ -17,6 +17,7 @@ After the lecturer finalises the session, each student receives their result by 
 | [docs/project-plan.md](docs/project-plan.md) | Approved plan: requirements, architecture, attendance rules, database, security, schedule |
 | [docs/installation.md](docs/installation.md) | Step-by-step setup on Ubuntu 26.04, with expected output |
 | [docs/decisions.md](docs/decisions.md) | Decision log |
+| [docs/experiments.md](docs/experiments.md) | Recognition experiments: how to run them and the measured results |
 | [PROGRESS.md](PROGRESS.md) | What is done, in progress and next |
 
 ## Quick start
@@ -41,9 +42,9 @@ python run.py               # http://127.0.0.1:5000
 | `app/config.py` | All settings, read from `.env`; refuses unsafe or contradictory values |
 | `app/extensions.py` | Database, migrations, CSRF and login objects |
 | `app/blueprints/` | Web routes (now: home page and `/health`) |
-| `app/vision/` | Camera and computer-vision code, with no Flask dependency so it can be tested alone |
+| `app/vision/` | Camera, Haar detection, preprocessing, quality checks, LBPH, frame voting, metrics. No Flask dependency, so it is tested alone |
 | `app/templates/`, `app/static/` | HTML pages and the CSS design tokens |
-| `scripts/` | Setup and check tools: environment check, camera check, MySQL setup, Git safety hook |
+| `scripts/` | Setup and check tools (environment, camera, MySQL, Git safety hook) and Stage 2 experiment scripts (`spike_*.py`) |
 | `tests/` | Automated tests (`python -m pytest`) |
 | `docs/` | Plan, installation guide, decision log; more documents are added stage by stage |
 | `instance/` | **Private**, never committed: face images, trained model, logs, backups |
