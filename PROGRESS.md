@@ -60,11 +60,26 @@ threshold, FAR and FRR, recorded in `docs/experiments.md`.
   (Ghana phone numbers, index numbers, emails, names, course codes).
 - 112 tests on MySQL (111 on SQLite plus a check that the migrations match the models).
 
-**Gate still open:** bb runs "Setting up the tables" in [docs/database.md](docs/database.md); tests pass on the laptop's MySQL 8.4.
+**Gate passed** on the laptop, 2 Dec 2026.
+
+## Stage 4: Login and roles
+
+**Done (verified in the cloud on MySQL 8.0 and SQLite, and pages checked in a browser):**
+
+- Login by email and password, logout (POST only), change own password. See [docs/login-and-roles.md](docs/login-and-roles.md).
+- 5 wrong passwords lock the account for 15 minutes; deactivated accounts cannot log in, and are logged out on their next click.
+- `@role_required` on every page; a test fails if any new page forgets it.
+- Admin pages: list users, add admin or lecturer, deactivate/activate (not yourself, never the last admin), reset password (also unlocks).
+- Every login, failure, lock, logout and user change is written to the audit log, never with a password.
+- Fresh session on login, 30-minute idle timeout, HttpOnly + SameSite cookies, CSRF token on every form, safe `?next=` links.
+- 152 tests on MySQL (151 on SQLite plus the migration check).
+
+**Gate (bb on the laptop):** pull, run `bash scripts/setup_laptop.sh`, start the app, log in with your admin
+account, add a lecturer, log in as the lecturer in a private window, and check the Users page is refused.
 
 ## Open items
 
-- [ ] Give Claude push access to GitHub (install the Claude GitHub App on this repository).
+- [x] Give Claude push access to GitHub.
 - [ ] Confirm the official pilot and submission dates.
 - [ ] Choose the SMS provider and request the sender name by 11 Dec.
 - [ ] Buy the wall camera by 18 Dec.

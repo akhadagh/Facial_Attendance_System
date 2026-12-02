@@ -1,7 +1,10 @@
-def test_home_page_loads(client):
+def test_home_page_sends_visitors_to_login(client):
     response = client.get("/")
-    assert response.status_code == 200
-    assert b"KTU Facial Recognition Attendance" in response.data
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/login")
+    page = client.get("/login")
+    assert page.status_code == 200
+    assert b"KTU Facial Recognition Attendance" in page.data
 
 
 def test_health_reports_database_ok(client):
@@ -23,7 +26,7 @@ def test_health_reports_unreachable_database(app, monkeypatch):
 
 
 def test_security_headers_present(client):
-    headers = client.get("/").headers
+    headers = client.get("/login").headers
     assert headers["X-Content-Type-Options"] == "nosniff"
     assert headers["X-Frame-Options"] == "DENY"
     assert "default-src 'self'" in headers["Content-Security-Policy"]
