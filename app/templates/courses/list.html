@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Courses · KTU Attendance{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1>{{ 'Courses' if current_user.is_admin else 'Your courses' }}</h1>
+    {% if current_user.is_admin %}<a class="button" href="{{ url_for('courses.create_course') }}">Add course</a>{% endif %}
+  </div>
+  {% if courses %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Code</th><th>Title</th>{% if current_user.is_admin %}<th>Lecturer</th>{% endif %}<th>Students</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for course in courses %}
+      <tr>
+        <td><a href="{{ url_for('courses.view_course', course_id=course.id) }}">{{ course.code }}</a></td>
+        <td>{{ course.title }}</td>
+        {% if current_user.is_admin %}<td>{{ course.lecturer.full_name }}</td>{% endif %}
+        <td>{{ counts.get(course.id, 0) }}</td>
+        <td>{% if course.is_active %}<span class="chip chip-present">Active</span>{% else %}<span class="chip chip-absent">Inactive</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+    <section class="card"><p class="muted">{{ 'No courses yet. Click Add course to create the first one.' if current_user.is_admin else 'No courses are assigned to you yet. An administrator will assign them.' }}</p></section>
+  {% endif %}
+{% endblock %}

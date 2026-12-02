@@ -39,11 +39,15 @@ def create_app(env_name: str | None = None) -> Flask:
 
     from .auth import bp as auth_bp
     from .blueprints.main import bp as main_bp
+    from .blueprints.courses import bp as courses_bp
+    from .blueprints.students import bp as students_bp
     from .blueprints.users import bp as users_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(users_bp)
+    app.register_blueprint(courses_bp)
+    app.register_blueprint(students_bp)
 
     @app.errorhandler(400)
     def bad_request(_error):

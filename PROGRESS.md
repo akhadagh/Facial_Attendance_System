@@ -77,6 +77,21 @@ threshold, FAR and FRR, recorded in `docs/experiments.md`.
 **Gate (bb on the laptop):** pull, run `bash scripts/setup_laptop.sh`, start the app, log in with your admin
 account, add a lecturer, log in as the lecturer in a private window, and check the Users page is refused.
 
+## Stage 5: Students, courses and consent
+
+**Done (verified in the cloud on MySQL 8.0 and SQLite, and pages checked in a browser):**
+
+- Students: register, edit, search (index, name, phone), filter by status and consent, deactivate (never deleted).
+- Courses: add, edit, deactivate; lecturers see only their own courses and rosters.
+- Enrolment: paste many index numbers at once, with a clear list of any that could not be enrolled.
+- Consent: recorded per student with form version, who and when; withdrawal deletes face records and image files
+  in one step and flags the model for retraining. See [docs/students-and-courses.md](docs/students-and-courses.md).
+- Dashboard: active courses, active students, students without consent.
+- 179 tests on MySQL (178 on SQLite plus the migration check). No database changes, so no new migration.
+
+**Gate:** the Stage 5 and 6 gate is "a student can be registered, captured and trained entirely through the app",
+so it closes after Stage 6 (face capture and training).
+
 ## Open items
 
 - [x] Give Claude push access to GitHub.

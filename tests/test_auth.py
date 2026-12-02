@@ -1,5 +1,6 @@
 """Stage 4: login, lockout, roles, admin user pages (FR1, FR2, FR14; plan sections 2.1 and 10.3)."""
 
+import re
 from datetime import timedelta
 
 import pytest
@@ -162,7 +163,7 @@ def _protected_routes(app):
     for rule in app.url_map.iter_rules():
         if rule.endpoint in {"static", "auth.login", "main.health", "main.index"}:
             continue
-        url = rule.rule.replace("<int:user_id>", "1")
+        url = re.sub(r"<int:\w+>", "1", rule.rule)
         for method in sorted(rule.methods - {"HEAD", "OPTIONS"}):
             routes.append((rule.endpoint, method, url))
     return routes
