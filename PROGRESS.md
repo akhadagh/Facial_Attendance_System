@@ -7,7 +7,7 @@ Updated at the end of every stage and every Sunday checkpoint. Full plan: [docs/
 | Stage | Dates | Status |
 | --- | --- | --- |
 | 1. Foundation | 2 to 6 Dec 2026 | **Complete** (gate passed on bb's laptop, 2 Dec 2026) |
-| 2. Recognition spike | 7 to 13 Dec | Not started |
+| 2. Recognition spike | 7 to 13 Dec (started early, 2 Dec) | Code done and tested with synthetic images; waiting for experiments on the laptop |
 | 3. Database, 4. Login and roles | 14 to 20 Dec | Not started |
 | 5. Students, courses, consent; 6. Face enrolment | 21 Dec to 3 Jan 2027 | Not started |
 | 7. Attendance engine + wall camera | 4 to 17 Jan | Not started |
@@ -29,6 +29,19 @@ Updated at the end of every stage and every Sunday checkpoint. Full plan: [docs/
 **Gate passed on bb's laptop (2 Dec 2026):** every environment check passes, MySQL 8.4 is reachable as `ktu_app`,
 `/health` reports the database OK, 28 tests pass, and the webcam check measured 640 x 480 at 30.1 FPS with Haar
 detection at 43 ms per frame.
+
+## Stage 2: Recognition spike (laptop camera)
+
+bb decided on 2 Dec to use the laptop camera until the wall camera is bought.
+
+**Done (verified in the cloud with synthetic images, 67 tests passing):**
+
+- Vision engine in `app/vision/`: Haar detector, preprocessing (crop, resize, CLAHE), enrolment quality checks,
+  LBPH recogniser with threshold and save/load, frame voting with face tracking, batch-based dataset split, metrics.
+- Experiment scripts: `spike_capture.py`, `spike_evaluate.py`, `spike_live.py`; guide in [docs/experiments.md](docs/experiments.md).
+
+**Gate still open (needs the laptop and volunteers):** measured FPS, detection and recognition time, first
+threshold, FAR and FRR, recorded in `docs/experiments.md`.
 
 ## Open items
 

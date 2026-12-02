@@ -102,7 +102,7 @@ then log out and back in, and try again. If you have two video devices, also try
 python -m pytest
 ```
 
-**Works when:** the last line says `28 passed`.
+**Works when:** the last line says `... passed` with no failures (67 tests at Stage 2).
 
 ## 10. Start the app
 

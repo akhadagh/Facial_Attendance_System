@@ -4,6 +4,10 @@ Newest first. Each entry says what was decided, by whom, and why.
 
 | Date | Decision | By | Why |
 | --- | --- | --- | --- |
+| 2026-12-02 | Use the laptop webcam until the wall camera is bought | bb | Wall camera to be bought later; CAMERA_SOURCE switches without code changes |
+| 2026-12-02 | Stage 2 started before the Stage 1 laptop gate closed | bb ("let's continue") | Stage 2 code can be written while bb sets up the laptop; both gates are checked on the laptop |
+| 2026-12-02 | Enrolment crops stored at 200x200 grayscale without CLAHE | Claude | Lets the experiments compare 100 vs 120 px and CLAHE on vs off without recapturing |
+| 2026-12-02 | Frame voting: 3 of the last 5 frames of a tracked face | Claude (plan 4.3) | Stops one-frame mistakes from marking anyone |
 | 2026-12-02 | Login manager attached in Stage 4, not Stage 1 | Claude | It needs the users table; attaching it earlier would add placeholder code |
 | 2026-12-02 | Libraries pinned and tested on Python 3.14 (OpenCV 5.1.0 contrib, Flask 3.1.3, SQLAlchemy 2.1.9) | Claude | bb's laptop runs Python 3.14; versions confirmed to install and pass tests on 3.14.6 |
 | 2026-12-02 | Plan approved | bb | Discovery and planning report reviewed |
