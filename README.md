@@ -1,2 +1,56 @@
-# Facial_Attendance_System
-An automated facial attendance system for ktu as final year project using computer vision techniques
+# KTU Facial Recognition Attendance System
+
+BTech Computer Science final-year project, Koforidua Technical University.
+
+A Flask web application that takes classroom attendance with a camera. **OpenCV Haar Cascade** detects faces,
+and the **LBPH** recogniser identifies registered students. During a lecture the system checks the room every few minutes.
+At the end it records each student as **PRESENT**, **LATE** or **ABSENT**, and sends uncertain cases to the lecturer for review.
+After the lecturer finalises the session, each student receives their result by **SMS**, and the lecturer receives a class summary by **email**.
+
+> **Status:** Stage 1 (foundation) of 11. See [PROGRESS.md](PROGRESS.md). Features described in the plan are not built
+> until PROGRESS.md says so.
+
+## Documents
+
+| Document | What it covers |
+| --- | --- |
+| [docs/project-plan.md](docs/project-plan.md) | Approved plan: requirements, architecture, attendance rules, database, security, schedule |
+| [docs/installation.md](docs/installation.md) | Step-by-step setup on Ubuntu 26.04, with expected output |
+| [docs/decisions.md](docs/decisions.md) | Decision log |
+| [PROGRESS.md](PROGRESS.md) | What is done, in progress and next |
+
+## Quick start
+
+Full details are in [docs/installation.md](docs/installation.md).
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env        # then set SECRET_KEY and DB_PASSWORD
+python scripts/check_environment.py
+python scripts/check_camera.py
+python -m pytest
+python run.py               # http://127.0.0.1:5000
+```
+
+## Project layout
+
+| Path | Purpose |
+| --- | --- |
+| `app/__init__.py` | Builds the Flask app (`create_app`), private folders, logging, security headers |
+| `app/config.py` | All settings, read from `.env`; refuses unsafe or contradictory values |
+| `app/extensions.py` | Database, migrations, CSRF and login objects |
+| `app/blueprints/` | Web routes (now: home page and `/health`) |
+| `app/vision/` | Camera and computer-vision code, with no Flask dependency so it can be tested alone |
+| `app/templates/`, `app/static/` | HTML pages and the CSS design tokens |
+| `scripts/` | Setup and check tools: environment check, camera check, MySQL setup, Git safety hook |
+| `tests/` | Automated tests (`python -m pytest`) |
+| `docs/` | Plan, installation guide, decision log; more documents are added stage by stage |
+| `instance/` | **Private**, never committed: face images, trained model, logs, backups |
+
+## Privacy
+
+This project processes facial images, which are sensitive personal data. Real student images, the trained model, `.env` and
+logs are kept in `instance/` and `.env`, which Git ignores. A pre-commit hook (`scripts/git-hooks/pre-commit`) blocks image files
+and `.env` from being committed. The system cannot detect a printed photo or a video replay of a face. It does not include
+anti-spoofing (liveness detection), and this limitation is documented.
