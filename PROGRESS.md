@@ -6,7 +6,7 @@ Updated at the end of every stage and every Sunday checkpoint. Full plan: [docs/
 
 | Stage | Dates | Status |
 | --- | --- | --- |
-| 1. Foundation | 2 to 6 Dec 2026 | Code done and tested in the cloud on Python 3.14; waiting for bb's laptop checks (gate) |
+| 1. Foundation | 2 to 6 Dec 2026 | **Complete** (gate passed on bb's laptop, 2 Dec 2026) |
 | 2. Recognition spike | 7 to 13 Dec (started early, 2 Dec) | Code done and tested with synthetic images; waiting for experiments on the laptop |
 | 3. Database, 4. Login and roles | 14 to 20 Dec | Not started |
 | 5. Students, courses, consent; 6. Face enrolment | 21 Dec to 3 Jan 2027 | Not started |
@@ -26,10 +26,9 @@ Updated at the end of every stage and every Sunday checkpoint. Full plan: [docs/
 - `scripts/check_environment.py`, `scripts/check_camera.py`, `scripts/setup_mysql.sql`, pre-commit safety hook.
 - 28 automated tests passing.
 
-**Gate still open (needs bb's laptop):** app starts with MySQL, `/health` shows the database OK,
-camera check prints resolution and FPS. Follow [docs/installation.md](docs/installation.md).
-
-**Not yet verified:** anything involving the real webcam or MySQL. The cloud machine has neither.
+**Gate passed on bb's laptop (2 Dec 2026):** every environment check passes, MySQL 8.4 is reachable as `ktu_app`,
+`/health` reports the database OK, 28 tests pass, and the webcam check measured 640 x 480 at 30.1 FPS with Haar
+detection at 43 ms per frame.
 
 ## Stage 2: Recognition spike (laptop camera)
 
