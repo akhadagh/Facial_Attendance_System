@@ -86,8 +86,8 @@ Filled in from bb's pasted output. Nothing here is estimated.
 
 | Measurement | Value | Date |
 | --- | --- | --- |
-| Camera resolution and FPS (`check_camera.py`) | Not yet measured | |
-| Haar detection time per frame | Not yet measured | |
+| Camera resolution and FPS (`check_camera.py`) | 640 x 480 at 30.1 FPS, 60 of 60 frames read (laptop webcam) | 2 Dec 2026 |
+| Haar detection time per frame | 43 ms per full 640 x 480 frame; 1 face found, 114 px wide | 2 Dec 2026 |
 | LBPH recognition time per face | Not yet measured | |
 | Best image size (100 or 120) | Not yet measured | |
 | CLAHE on or off | Not yet measured | |
