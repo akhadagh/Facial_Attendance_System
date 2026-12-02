@@ -1,28 +1,48 @@
 {% extends "base.html" %}
 {% from "sessions/_chip.html" import session_chip %}
+{% from "reports/_filters.html" import filter_form %}
 {% block title %}Sessions · KTU Attendance{% endblock %}
 {% block content %}
   <div class="page-head">
     <h1>Class sessions</h1>
     <a class="button" href="{{ url_for('sessions.create_session') }}">New session</a>
   </div>
+  {{ filter_form(filters, courses, statuses) }}
   {% if rows %}
   <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>Date</th><th>Time</th><th>Course</th><th>Title</th><th>Status</th></tr></thead>
+    <thead><tr><th>Date</th><th>Time</th><th>Course</th><th>Title</th><th>Status</th>
+      <th>Present</th><th>Late</th><th>Absent</th><th>Review</th></tr></thead>
     <tbody>
-    {% for s, c in rows %}
+    {% for r in rows %}
+      {% set s = r.session %}
       <tr>
         <td><a href="{{ url_for('sessions.view_session', session_id=s.id) }}">{{ s.scheduled_start.strftime('%a %d %b %Y') }}</a></td>
         <td>{{ s.scheduled_start.strftime('%H:%M') }} to {{ s.scheduled_end.strftime('%H:%M') }}</td>
-        <td>{{ c.code }}</td>
+        <td>{{ r.course.code }}</td>
         <td>{{ s.title or '' }}</td>
         <td>{{ session_chip(s.status) }}</td>
+        {% if s.status.value in ('ended', 'finalised') %}
+          <td>{{ r.counts.get('present', 0) }}</td><td>{{ r.counts.get('late', 0) }}</td>
+          <td>{{ r.counts.get('absent', 0) }}</td><td>{{ r.counts.get('review', 0) or '' }}</td>
+        {% else %}
+          <td class="muted" colspan="4">{{ r.total }} on the register{{ '' if r.total else ' when started' }}</td>
+        {% endif %}
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
+  {% if pages > 1 %}
+    {% set args = filters.as_args() %}
+    <nav class="pager" aria-label="Pages">
+      {% if page > 1 %}<a href="{{ url_for('sessions.list_sessions', page=page - 1, **args) }}">← Newer</a>{% endif %}
+      <span class="muted">Page {{ page }} of {{ pages }}</span>
+      {% if page < pages %}<a href="{{ url_for('sessions.list_sessions', page=page + 1, **args) }}">Older →</a>{% endif %}
+    </nav>
+  {% endif %}
+  {% elif filters.as_args() %}
+    <section class="card"><p class="muted">No sessions match these filters.</p></section>
   {% else %}
     <section class="card"><p class="muted">No sessions yet. Click New session to schedule the first lecture.</p></section>
   {% endif %}
