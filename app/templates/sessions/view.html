@@ -74,6 +74,14 @@
         <div class="alert alert-success" role="status">No reviews left. Check the results, then click Finalise.</div>
       {% endif %}
     {% endif %}
+    {% if session.status.value == 'finalised' and messages %}
+      {% set done = messages.get('delivered', 0) + messages.get('sent', 0) %}
+      {% set problems = messages.get('failed', 0) + messages.get('undelivered', 0) %}
+      <p class="spaced">Messages: <strong>{{ done }}</strong> delivered or sent,
+        {{ messages.get('queued', 0) + messages.get('sending', 0) + messages.get('submitted', 0) }} on the way{% if problems %},
+        <strong>{{ problems }}</strong> with a problem{% endif %}.
+        <a href="{{ url_for('messages.list_messages', session_id=session.id) }}">See messages</a></p>
+    {% endif %}
     <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Student</th><th>Result</th><th>Arrived</th><th>Rounds seen</th><th>Notes</th>{% if session.status.value == 'ended' %}<th>Decide</th>{% endif %}</tr></thead>

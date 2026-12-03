@@ -6,6 +6,10 @@
   {% if stats.retrain %}
     <div class="alert alert-warning" role="status">A student withdrew consent after the recognition model was trained. Retrain the model before the next session.</div>
   {% endif %}
+  {% if stats.message_problems %}
+    <div class="alert alert-error" role="alert">{{ stats.message_problems }} message{{ 's' if stats.message_problems != 1 }} could not be delivered and stopped trying.
+      <a href="{{ url_for('messages.list_messages', status='problem') }}">Check and retry</a></div>
+  {% endif %}
   <div class="stats">
     <a class="card stat-card" href="{{ url_for('sessions.list_sessions') }}">
       <h2>Sessions today</h2>

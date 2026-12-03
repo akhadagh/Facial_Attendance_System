@@ -65,6 +65,20 @@ class BaseConfig:
         self.PRESENT_COVERAGE_PERCENT = _int("PRESENT_COVERAGE_PERCENT", 60)
         self.REVIEW_COVERAGE_PERCENT = _int("REVIEW_COVERAGE_PERCENT", 20)
 
+        # Messages (plan section 7). A provider left empty means "off": messages wait in the outbox.
+        # "file" writes them to instance/logs/outbox.log instead of sending (for practice, no credits).
+        self.SMS_PROVIDER = os.environ.get("SMS_PROVIDER", "").strip().lower()
+        self.SMS_API_KEY = os.environ.get("SMS_API_KEY", "")
+        self.SMS_SENDER_ID = os.environ.get("SMS_SENDER_ID", "KTU-ATTEND").strip()
+        self.EMAIL_PROVIDER = os.environ.get("EMAIL_PROVIDER", "").strip().lower()
+        self.SMTP_HOST = os.environ.get("SMTP_HOST", "").strip()
+        self.SMTP_PORT = _int("SMTP_PORT", 587)
+        self.SMTP_SECURITY = os.environ.get("SMTP_SECURITY", "starttls").strip().lower()
+        self.SMTP_USERNAME = os.environ.get("SMTP_USERNAME", "").strip()
+        self.SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
+        self.MAIL_FROM = os.environ.get("MAIL_FROM", "").strip() or self.SMTP_USERNAME
+        self.NOTIFY_INTERVAL_SECONDS = _int("NOTIFY_INTERVAL_SECONDS", 30)
+
     def validate(self) -> None:
         """Refuse to run with settings that would be unsafe or contradictory."""
         if not 0 < self.GRACE_PERIOD_MINUTES < self.LATE_LIMIT_MINUTES:
@@ -75,6 +89,18 @@ class BaseConfig:
             raise ValueError("ENROLMENT_IMAGES must be between 5 and 30")
         if not 1 <= self.MIN_TRAINING_IMAGES <= 30:
             raise ValueError("MIN_TRAINING_IMAGES must be between 1 and 30")
+        if self.SMS_PROVIDER not in ("", "file", "arkesel"):
+            raise ValueError("SMS_PROVIDER must be empty, file or arkesel")
+        if self.EMAIL_PROVIDER not in ("", "file", "smtp"):
+            raise ValueError("EMAIL_PROVIDER must be empty, file or smtp")
+        if self.SMS_PROVIDER == "arkesel" and (not self.SMS_API_KEY or not 1 <= len(self.SMS_SENDER_ID) <= 11):
+            raise ValueError("Arkesel needs SMS_API_KEY and an SMS_SENDER_ID of 1 to 11 characters")
+        if self.EMAIL_PROVIDER == "smtp" and not (self.SMTP_HOST and self.MAIL_FROM):
+            raise ValueError("EMAIL_PROVIDER=smtp needs SMTP_HOST and MAIL_FROM (or SMTP_USERNAME)")
+        if self.SMTP_SECURITY not in ("starttls", "ssl", "none"):
+            raise ValueError("SMTP_SECURITY must be starttls, ssl or none")
+        if self.NOTIFY_INTERVAL_SECONDS < 5:
+            raise ValueError("NOTIFY_INTERVAL_SECONDS must be at least 5")
         if self.RECOGNITION_THRESHOLD is not None and self.RECOGNITION_THRESHOLD <= 0:
             raise ValueError("RECOGNITION_THRESHOLD must be above 0")
         if self.ROUND_DURATION_SECONDS >= self.ROUND_INTERVAL_MINUTES * 60:

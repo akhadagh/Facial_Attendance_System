@@ -141,6 +141,19 @@ bb's Validation captures.
 
 **Gate:** reports match a hand count of a few finalised sessions (needs real sessions on the laptop).
 
+## Stage 9: SMS and email (PR open, 3 Dec 2026)
+
+- Background sender for the outbox: claims each message before sending (no duplicates), retries after
+  1/5/15/60/240 min, stops after 5 or on a permanent error, re-sends messages interrupted by a crash, reads SMS
+  delivery reports.
+- Providers chosen in `.env`: off, `file` (practice), Arkesel SMS, SMTP email (Gmail App Password).
+- Messages page (status, errors, Retry, admin "Send a test"); dashboard alert; message summary on each session.
+- SMS text now follows the plan (name, index number, course, date and time, result) and always fits 160 characters.
+- 272 tests on MySQL. No database changes. See [docs/messages.md](docs/messages.md).
+
+**Gate:** a finalised practice session delivers a real SMS and email (needs an Arkesel account with credit and
+an approved sender ID, and a Gmail App Password).
+
 ## Open items
 
 - [x] Give Claude push access to GitHub.

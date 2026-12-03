@@ -1,0 +1,9 @@
+{% macro message_chip(row, max_attempts) -%}
+  {%- set v = row.status.value -%}
+  {%- if v == 'failed' and row.attempts >= max_attempts -%}<span class="chip chip-absent">FAILED, STOPPED</span>
+  {%- elif v == 'failed' -%}<span class="chip chip-review">RETRYING</span>
+  {%- elif v == 'undelivered' -%}<span class="chip chip-absent">NOT DELIVERED</span>
+  {%- elif v in ('delivered', 'sent') -%}<span class="chip chip-present">{{ v|upper }}</span>
+  {%- elif v == 'submitted' -%}<span class="chip chip-late">WITH GATEWAY</span>
+  {%- else -%}<span class="chip chip-pending">{{ v|upper }}</span>{%- endif -%}
+{%- endmacro %}
