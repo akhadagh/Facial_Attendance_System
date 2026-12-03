@@ -12,7 +12,7 @@ from ..attendance.engine import SessionEngine, Sighting
 from ..attendance.rules import Outcome, RoundInfo, Rules, score
 from ..extensions import db
 from ..models import (AttendanceRecord, AttendanceStatus, Channel, ClassSession, Course, Enrolment,
-                      NotificationKind, NotificationOutbox, RecognitionModel, Role, RoundSighting, RoundState,
+                      NotificationKind, NotificationOutbox, NotificationStatus, RecognitionModel, Role, RoundSighting, RoundState,
                       SessionStatus, StatusSource, Student, StudentStatus, User, VerificationRound, audit, utcnow)
 from ..vision.detector import FaceDetector
 from ..vision.recogniser import LBPHRecogniser
@@ -341,16 +341,18 @@ def decide(record: AttendanceRecord, status: AttendanceStatus, *, reason: str | 
 SMS_LIMIT = 160  # one SMS credit
 
 
-def _sms_text(course: Course, session: ClassSession, record: AttendanceRecord, student: Student) -> str:
+def _sms_text(course: Course, session: ClassSession, record: AttendanceRecord, student: Student,
+              correction: bool = False) -> str:
     """Plan 7: name, index number, course, date and result, in one 160-character SMS."""
     when = session.scheduled_start.strftime("%d %b %Y %H:%M")
     result = record.final_status.value.upper()
     if record.final_status == AttendanceStatus.LATE:
         result += f" ({record.minutes_late or 0} min)"
+    head = "KTU Attendance CORRECTION: " if correction else "KTU Attendance: "
     tail = f" ({student.index_number}), {course.code}, {when}: {result}. Queries: your lecturer."
-    room = SMS_LIMIT - len("KTU Attendance: ") - len(tail)
+    room = SMS_LIMIT - len(head) - len(tail)
     name = student.full_name if len(student.full_name) <= room else student.full_name[:max(room - 1, 1)] + "."
-    text = f"KTU Attendance: {name}{tail}"
+    text = f"{head}{name}{tail}"
     return text if len(text) <= SMS_LIMIT else text.replace(" Queries: your lecturer.", "")
 
 
@@ -368,8 +370,34 @@ def _summary_text(course: Course, session: ClassSession, rows: list[tuple[Attend
     return "\n".join(lines)
 
 
+def _strip_correction(body: str | None) -> str:
+    return (body or "").replace("KTU Attendance CORRECTION: ", "KTU Attendance: ").removeprefix("CORRECTED SUMMARY\n\n")
+
+
+def _queue(session: ClassSession, *, student_id: int | None, channel: Channel, kind: NotificationKind,
+           recipient: str, body: str, correction_body: str) -> bool:
+    """Queue one message. After a reopen, the earlier row is reused (the unique key allows one per recipient):
+    an unchanged result that already went out is not sent again; a changed one is sent as a correction."""
+    row = db.session.scalar(db.select(NotificationOutbox).filter_by(session_id=session.id, kind=kind,
+                                                                    recipient=recipient))
+    if row is None:
+        db.session.add(NotificationOutbox(session_id=session.id, student_id=student_id, channel=channel, kind=kind,
+                                          recipient=recipient, body=body))
+        return True
+    went_out = row.status not in (NotificationStatus.CANCELLED,)
+    if _strip_correction(row.body) == body and went_out:
+        return False  # the recipient already has the right result
+    row.body = correction_body if went_out and row.sent_at is not None else body
+    row.status, row.attempts, row.next_attempt_at = NotificationStatus.QUEUED, 0, utcnow()
+    row.provider_message_id = row.sent_at = row.last_error = None
+    return True
+
+
 def finalise(session: ClassSession, *, actor: User, ip: str | None = None) -> int:
-    """Lock the results and queue one SMS per student plus one summary email. Returns messages queued."""
+    """Lock the results and queue one SMS per student plus one summary email. Returns messages queued.
+
+    After an admin reopen, only students whose result changed get a CORRECTION SMS, and the lecturer gets a
+    corrected summary."""
     if session.status != SessionStatus.ENDED:
         raise ServiceError("Only an ended session can be finalised.")
     rows = db.session.execute(
@@ -381,19 +409,19 @@ def finalise(session: ClassSession, *, actor: User, ip: str | None = None) -> in
                            "a decision.")
     course = db.session.get(Course, session.course_id)
     lecturer = db.session.get(User, session.lecturer_id)
+    queued = 0
     try:
         session.status, session.finalised_at = SessionStatus.FINALISED, utcnow()
         for record, student in rows:
-            db.session.add(NotificationOutbox(
-                session_id=session.id, student_id=student.id, channel=Channel.SMS,
-                kind=NotificationKind.SMS_STUDENT_RESULT, recipient=student.phone_number,
-                body=_sms_text(course, session, record, student)))
-        db.session.add(NotificationOutbox(
-            session_id=session.id, student_id=None, channel=Channel.EMAIL,
-            kind=NotificationKind.EMAIL_LECTURER_SUMMARY, recipient=lecturer.email,
-            body=_summary_text(course, session, rows)))
+            queued += _queue(session, student_id=student.id, channel=Channel.SMS,
+                             kind=NotificationKind.SMS_STUDENT_RESULT, recipient=student.phone_number,
+                             body=_sms_text(course, session, record, student),
+                             correction_body=_sms_text(course, session, record, student, correction=True))
+        summary = _summary_text(course, session, rows)
+        queued += _queue(session, student_id=None, channel=Channel.EMAIL, kind=NotificationKind.EMAIL_LECTURER_SUMMARY,
+                         recipient=lecturer.email, body=summary, correction_body="CORRECTED SUMMARY\n\n" + summary)
         audit("session.finalised", user_id=actor.id, entity="session", entity_id=session.id,
-              details={"messages": len(rows) + 1}, ip_address=ip)
+              details={"messages": queued}, ip_address=ip)
         db.session.commit()
     except IntegrityError as exc:
         db.session.rollback()
@@ -401,4 +429,28 @@ def finalise(session: ClassSession, *, actor: User, ip: str | None = None) -> in
     except Exception:
         db.session.rollback()
         raise
-    return len(rows) + 1
+    return queued
+
+
+def reopen(session: ClassSession, *, actor: User, reason: str, ip: str | None = None) -> int:
+    """Admin only (plan 5.4): unlock a finalised session so results can be corrected.
+
+    Messages not yet sent are cancelled, because they may carry the old result. Finalising again sends
+    corrections to the students whose result changed. Returns how many messages were cancelled."""
+    if actor.role != Role.ADMIN:
+        raise ServiceError("Only an admin can reopen a finalised session.")
+    if session.status != SessionStatus.FINALISED:
+        raise ServiceError("Only a finalised session can be reopened.")
+    reason = (reason or "").strip()
+    if not 5 <= len(reason) <= 255 or any(ch in reason for ch in "<>{}"):
+        raise ServiceError("Give a reason of 5 to 255 characters, without < > { }.")
+    pending = db.session.scalars(db.select(NotificationOutbox).where(
+        NotificationOutbox.session_id == session.id,
+        NotificationOutbox.status.in_((NotificationStatus.QUEUED, NotificationStatus.FAILED)))).all()
+    for row in pending:
+        row.status = NotificationStatus.CANCELLED
+    session.status, session.finalised_at = SessionStatus.ENDED, None
+    audit("session.reopened", user_id=actor.id, entity="session", entity_id=session.id,
+          details={"reason": reason, "cancelled_messages": len(pending)}, ip_address=ip)
+    db.session.commit()
+    return len(pending)
