@@ -17,6 +17,7 @@ the page asks for images from another day and at least 2 people who are not enro
 from __future__ import annotations
 
 import math
+import time
 from dataclasses import dataclass, field
 
 import cv2
@@ -107,33 +108,51 @@ def _suggest(trials: list[Trial], fine: list[float]) -> Result | None:
     return sweep(trials, [max(middle, best.threshold)])[0]
 
 
-def calibrate(model: RecognitionModel | None = None) -> Calibration:
-    model = model or training.active_model()
-    if model is None or not training.model_file_exists(model):
-        raise ServiceError("There is no active model to calibrate. Train one first.")
+@dataclass
+class TrialSet:
+    trials: list[Trial] = field(default_factory=list)
+    genuine_people: int = 0
+    impostor_people: int = 0
+    unreadable: int = 0
+    seconds: list[float] = field(default_factory=list)  # time to recognise each face
+
+
+def collect_trials(model: RecognitionModel, split: SampleSplit) -> TrialSet:
+    """Show every image of one split to the model, exactly as the camera would. Train images never count."""
+    if split == SampleSplit.TRAIN:
+        raise ValueError("Enrolment images were used for training and cannot measure the model.")
     recogniser = LBPHRecogniser.load(training.models_folder() / model.file_name)
     in_model = set(recogniser.people)
     consenting = {str(s.id) for s in training._consenting_active_students()}
-
-    result = Calibration(model=model)
+    out = TrialSet()
     genuine_people, impostor_people = set(), set()
-    samples = db.session.scalars(db.select(FaceSample).filter_by(split=SampleSplit.VALIDATION)
-                                 .order_by(FaceSample.id)).all()
     size, clahe = training.PREPROCESSING["size"], training.PREPROCESSING["clahe"]
+    samples = db.session.scalars(db.select(FaceSample).filter_by(split=split).order_by(FaceSample.id)).all()
     for sample in samples:
         sid = str(sample.student_id)
         if sid not in consenting:  # withdrawn or inactive: their images are not used at all
             continue
         image = cv2.imread(str(face_store.student_folder(sample.student_id) / sample.file_name), cv2.IMREAD_GRAYSCALE)
         if image is None:
-            result.unreadable += 1
+            out.unreadable += 1
             continue
+        started = time.perf_counter()
         prediction = recogniser.predict(normalise(image, size=size, use_clahe=clahe))
+        out.seconds.append(time.perf_counter() - started)
         true_person = sid if sid in in_model else None
         (genuine_people if true_person else impostor_people).add(sid)
-        result.trials.append(Trial(true_person, prediction.person, prediction.distance))
-    result.genuine_people, result.impostor_people = len(genuine_people), len(impostor_people)
+        out.trials.append(Trial(true_person, prediction.person, prediction.distance))
+    out.genuine_people, out.impostor_people = len(genuine_people), len(impostor_people)
+    return out
 
+
+def calibrate(model: RecognitionModel | None = None) -> Calibration:
+    model = model or training.active_model()
+    if model is None or not training.model_file_exists(model):
+        raise ServiceError("There is no active model to calibrate. Train one first.")
+    found = collect_trials(model, SampleSplit.VALIDATION)
+    result = Calibration(model=model, trials=found.trials, genuine_people=found.genuine_people,
+                         impostor_people=found.impostor_people, unreadable=found.unreadable)
     if result.trials:
         fine, table = _thresholds(result.trials)
         result.table = sweep(result.trials, table)

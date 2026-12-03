@@ -183,6 +183,14 @@ def finalise(session_id: int):
     return _post_action(session_id, action, "Attendance finalised. {result} messages queued.")
 
 
+@bp.post("/<int:session_id>/reopen")
+@role_required(Role.ADMIN)
+def reopen(session_id: int):
+    return _post_action(session_id, lambda s: service.reopen(s, actor=current_user, reason=request.form.get("reason", ""),
+                                                             ip=request.remote_addr),
+                        "Session reopened. Correct the results, then finalise again; only changed results are re-sent.")
+
+
 @bp.post("/<int:session_id>/records/<int:record_id>")
 @role_required(Role.ADMIN, Role.LECTURER)
 def decide(session_id: int, record_id: int):

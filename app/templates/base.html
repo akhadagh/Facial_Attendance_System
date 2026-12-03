@@ -19,7 +19,8 @@
         <a href="{{ url_for('courses.list_courses') }}">Courses</a>
         {% if current_user.is_admin %}<a href="{{ url_for('students.list_students') }}">Students</a>
         <a href="{{ url_for('enrolment.model_page') }}">Model</a>
-        <a href="{{ url_for('users.list_users') }}">Users</a>{% endif %}
+        <a href="{{ url_for('users.list_users') }}">Users</a>
+        <a href="{{ url_for('audit_log.list_entries') }}">Audit</a>{% endif %}
         <a href="{{ url_for('auth.change_password') }}">Password</a>
         <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
