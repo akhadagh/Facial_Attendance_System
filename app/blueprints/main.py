@@ -6,6 +6,7 @@ from sqlalchemy import text
 
 from ..auth import role_required
 from ..extensions import db
+from ..notify import outbox
 from datetime import timedelta
 
 from ..models import (ClassSession, Consent, ConsentStatus, Course, Role, SessionStatus, Student, StudentStatus,
@@ -47,6 +48,7 @@ def dashboard():
                    Student.status == StudentStatus.ACTIVE))
         stats["without_consent"] = stats["students"] - with_consent
         stats["retrain"] = model_needs_retraining()
+    stats["message_problems"] = outbox.needs_attention(current_user)
     return render_template("dashboard.html", stats=stats)
 
 

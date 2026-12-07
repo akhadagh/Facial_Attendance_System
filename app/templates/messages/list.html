@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "messages/_status.html" import message_chip %}
+{% block title %}Messages · KTU Attendance{% endblock %}
+{% block content %}
+  <h1>Messages</h1>
+  <p class="muted">Every student SMS and lecturer email created when a session is finalised. A background sender
+    tries each one and retries failures after 1, 5, 15, 60 and 240 minutes.</p>
+
+  {% if not sms_name or not email_name %}
+    <div class="alert alert-warning" role="status">
+      {% if not sms_name %}SMS sending is <strong>off</strong>{% endif %}{% if not sms_name and not email_name %} and {% endif %}{% if not email_name %}email sending is <strong>off</strong>{% endif %}.
+      Messages wait safely in the queue until it is switched on in .env ({{ 'SMS_PROVIDER' if not sms_name }}{{ ', ' if not sms_name and not email_name }}{{ 'EMAIL_PROVIDER' if not email_name }}) and the app is restarted.
+    </div>
+  {% endif %}
+  {% if sms_name == 'file' or email_name == 'file' %}
+    <div class="alert alert-warning" role="status">Practice mode: {{ 'SMS' if sms_name == 'file' }}{{ ' and ' if sms_name == 'file' and email_name == 'file' }}{{ 'email' if email_name == 'file' }}
+      messages are written to instance/logs/outbox.log and <strong>not really sent</strong>.</div>
+  {% endif %}
+
+  <div class="stats">
+    <a class="card stat-card" href="{{ url_for('messages.list_messages', status='queued') }}">
+      <h2>Waiting</h2><p class="stat">{{ counts.get('queued', 0) + counts.get('sending', 0) }}</p></a>
+    <a class="card stat-card" href="{{ url_for('messages.list_messages', status='submitted') }}">
+      <h2>With SMS gateway</h2><p class="stat">{{ counts.get('submitted', 0) }}</p>
+      <p class="muted">Waiting for the delivery report.</p></a>
+    <a class="card stat-card" href="{{ url_for('messages.list_messages', status='delivered') }}">
+      <h2>Delivered or sent</h2><p class="stat">{{ counts.get('delivered', 0) + counts.get('sent', 0) }}</p>
+      <p class="muted">{{ counts.get('delivered', 0) }} SMS delivered, {{ counts.get('sent', 0) }} email{{ 's' if counts.get('sent', 0) != 1 }} accepted.</p></a>
+    <a class="card stat-card" href="{{ url_for('messages.list_messages', status='problem') }}">
+      <h2>Problems</h2><p class="stat">{{ counts.get('failed', 0) + counts.get('undelivered', 0) }}</p>
+      <p class="muted">Failed or not delivered.</p></a>
+  </div>
+
+  <form method="get" class="filters spaced" role="search">
+    <div class="field"><label for="status">Show</label>
+      <select id="status" name="status">
+        <option value="">All messages</option>
+        <option value="problem" {{ 'selected' if status == 'problem' }}>Problems only</option>
+        {% for s in statuses %}<option value="{{ s.value }}" {{ 'selected' if status == s.value }}>{{ s.value|capitalize }}</option>{% endfor %}
+      </select></div>
+    {% if session_id %}<input type="hidden" name="session_id" value="{{ session_id }}">{% endif %}
+    <div class="field"><button class="button" type="submit">Filter</button></div>
+  </form>
+
+  {% if rows %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Session</th><th>To</th><th>Type</th><th>Status</th><th>Tries</th><th>Last error</th><th></th></tr></thead>
+    <tbody>
+    {% for m, s, c, st in rows %}
+      <tr>
+        <td><a href="{{ url_for('sessions.view_session', session_id=s.id) }}">{{ c.code }}, {{ s.scheduled_start.strftime('%d %b %H:%M') }}</a></td>
+        <td>{{ (st.index_number ~ ' ' ~ st.full_name) if st else 'Lecturer' }}<br><span class="muted small">{{ m.recipient }}</span></td>
+        <td>{{ 'SMS' if m.channel.value == 'sms' else 'Email' }}</td>
+        <td>{{ message_chip(m, max_attempts) }}</td>
+        <td>{{ m.attempts }}</td>
+        <td class="wrap small">{{ m.last_error or '' }}{% if m.status.value == 'failed' and m.attempts < max_attempts %}<br><span class="muted">Next try {{ m.next_attempt_at.strftime('%H:%M') }}</span>{% endif %}</td>
+        <td>{% if m.status.value in ('failed', 'undelivered') %}
+          <form method="post" action="{{ url_for('messages.retry', message_id=m.id) }}" class="inline">
+            {{ form.hidden_tag() }}<input type="hidden" name="back" value="{{ request.full_path }}">
+            <button type="submit" class="link-button">Retry</button></form>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if pages > 1 %}
+    <nav class="pager" aria-label="Pages">
+      {% if page > 1 %}<a href="{{ url_for('messages.list_messages', page=page - 1, status=status or None, session_id=session_id) }}">← Newer</a>{% endif %}
+      <span class="muted">Page {{ page }} of {{ pages }}</span>
+      {% if page < pages %}<a href="{{ url_for('messages.list_messages', page=page + 1, status=status or None, session_id=session_id) }}">Older →</a>{% endif %}
+    </nav>
+  {% endif %}
+  {% else %}
+    <section class="card"><p class="muted">No messages{{ ' match this filter' if status or session_id else ' yet. They are created when a session is finalised' }}.</p></section>
+  {% endif %}
+
+  {% if current_user.is_admin %}
+  <section class="card spaced">
+    <h2>Send a test</h2>
+    <p class="muted">Checks the settings in .env by sending one message now. A test SMS costs one credit.</p>
+    <form method="post" action="{{ url_for('messages.send_test') }}" class="row-form">
+      {{ form.hidden_tag() }}
+      <div class="field"><label for="channel">Type</label>
+        <select id="channel" name="channel"><option value="sms">SMS</option><option value="email">Email</option></select></div>
+      <div class="field"><label for="to">Send to</label>
+        <input id="to" name="to" required placeholder="024 123 4567 or name@example.com"></div>
+      <div class="field"><button class="button button-secondary" type="submit">Send test</button></div>
+    </form>
+  </section>
+  {% endif %}
+{% endblock %}

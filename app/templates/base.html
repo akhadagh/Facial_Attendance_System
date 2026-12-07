@@ -15,6 +15,7 @@
         <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
         <a href="{{ url_for('sessions.list_sessions') }}">Sessions</a>
         <a href="{{ url_for('reports.summary') }}">Reports</a>
+        <a href="{{ url_for('messages.list_messages') }}">Messages</a>
         <a href="{{ url_for('courses.list_courses') }}">Courses</a>
         {% if current_user.is_admin %}<a href="{{ url_for('students.list_students') }}">Students</a>
         <a href="{{ url_for('enrolment.model_page') }}">Model</a>

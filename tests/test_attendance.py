@@ -313,7 +313,7 @@ def test_end_scores_everyone_and_finalise_queues_messages_once(setup):
     msgs = db.session.scalars(db.select(NotificationOutbox).filter_by(session_id=s.id)).all()
     assert len(msgs) == 4 and {m.channel.value for m in msgs} == {"sms", "email"}
     sms_b = next(m for m in msgs if m.student_id == b.id)
-    assert sms_b.recipient == b.phone_number and "LATE (15 min late)" in sms_b.body
+    assert sms_b.recipient == b.phone_number and "(B0100001), CSC 401" in sms_b.body and "LATE (15 min)" in sms_b.body and len(sms_b.body) <= 160
     email = next(m for m in msgs if m.student_id is None)
     assert email.recipient == lecturer.email and "Late:" in email.body and "Absent:" in email.body
     with pytest.raises(ServiceError):

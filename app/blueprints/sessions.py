@@ -14,6 +14,8 @@ from ..models import (AttendanceRecord, AttendanceStatus, ClassSession, Course, 
                       VerificationRound)
 from ..services import ServiceError, reports, sessions as service
 from ..workers.camera_worker import get_worker
+from ..notify import outbox
+from ..workers.notify_worker import get_notify_worker
 
 bp = Blueprint("sessions", __name__, url_prefix="/sessions")
 DT_FORMAT = "%Y-%m-%dT%H:%M"
@@ -117,7 +119,7 @@ def view_session(session_id: int):
         counts[record.final_status.value] = counts.get(record.final_status.value, 0) + 1
     return render_template("sessions/view.html", session=session, course=course, rows=rows, rounds=rounds,
                            counts=counts, form=ConfirmForm(), engine_running=service.engine_running(session),
-                           choices=service.FINAL_CHOICES)
+                           choices=service.FINAL_CHOICES, messages=outbox.counts(session_id=session.id))
 
 
 def _post_action(session_id: int, action, success: str | None = None):
@@ -172,8 +174,13 @@ def cancel(session_id: int):
 @bp.post("/<int:session_id>/finalise")
 @role_required(Role.ADMIN, Role.LECTURER)
 def finalise(session_id: int):
-    return _post_action(session_id, lambda s: service.finalise(s, actor=current_user, ip=request.remote_addr),
-                        "Attendance finalised. {result} messages queued.")
+    def action(s):
+        queued = service.finalise(s, actor=current_user, ip=request.remote_addr)
+        worker = get_notify_worker(current_app)
+        if worker is not None:
+            worker.wake()  # send now rather than at the next check
+        return queued
+    return _post_action(session_id, action, "Attendance finalised. {result} messages queued.")
 
 
 @bp.post("/<int:session_id>/records/<int:record_id>")

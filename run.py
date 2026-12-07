@@ -13,6 +13,7 @@ import sys
 from waitress import serve
 
 from app import create_app
+from app.workers.notify_worker import start_notify_worker
 
 app = create_app()
 
@@ -24,5 +25,8 @@ if __name__ == "__main__":
             sys.exit(f"Port {port} is already in use: the app is probably still running in another terminal.\n"
                      f"Open http://{host}:{port}, or stop the other copy with Ctrl+C there "
                      f"(or run: fuser -k {port}/tcp), then try again.")
+    worker = start_notify_worker(app)  # sends queued SMS and email in the background
+    channels = [f"SMS: {worker.sms.name if worker.sms else 'OFF'}", f"email: {worker.email.name if worker.email else 'OFF'}"]
+    print("Messages: " + ", ".join(channels) + "  (set SMS_PROVIDER / EMAIL_PROVIDER in .env)")
     print(f"KTU Attendance running at http://{host}:{port}  (Ctrl+C to stop)")
     serve(app, host=host, port=port, threads=8)

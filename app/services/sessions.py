@@ -338,12 +338,20 @@ def decide(record: AttendanceRecord, status: AttendanceStatus, *, reason: str | 
 
 # ---------- finalise ----------
 
-def _sms_text(course: Course, session: ClassSession, record: AttendanceRecord) -> str:
-    day = session.scheduled_start.strftime("%d %b %Y")
+SMS_LIMIT = 160  # one SMS credit
+
+
+def _sms_text(course: Course, session: ClassSession, record: AttendanceRecord, student: Student) -> str:
+    """Plan 7: name, index number, course, date and result, in one 160-character SMS."""
+    when = session.scheduled_start.strftime("%d %b %Y %H:%M")
     result = record.final_status.value.upper()
-    if record.final_status == AttendanceStatus.LATE and record.minutes_late:
-        result += f" ({record.minutes_late} min late)"
-    return f"KTU Attendance: {course.code} on {day}: you were marked {result}."
+    if record.final_status == AttendanceStatus.LATE:
+        result += f" ({record.minutes_late or 0} min)"
+    tail = f" ({student.index_number}), {course.code}, {when}: {result}. Queries: your lecturer."
+    room = SMS_LIMIT - len("KTU Attendance: ") - len(tail)
+    name = student.full_name if len(student.full_name) <= room else student.full_name[:max(room - 1, 1)] + "."
+    text = f"KTU Attendance: {name}{tail}"
+    return text if len(text) <= SMS_LIMIT else text.replace(" Queries: your lecturer.", "")
 
 
 def _summary_text(course: Course, session: ClassSession, rows: list[tuple[AttendanceRecord, Student]]) -> str:
@@ -379,7 +387,7 @@ def finalise(session: ClassSession, *, actor: User, ip: str | None = None) -> in
             db.session.add(NotificationOutbox(
                 session_id=session.id, student_id=student.id, channel=Channel.SMS,
                 kind=NotificationKind.SMS_STUDENT_RESULT, recipient=student.phone_number,
-                body=_sms_text(course, session, record)))
+                body=_sms_text(course, session, record, student)))
         db.session.add(NotificationOutbox(
             session_id=session.id, student_id=None, channel=Channel.EMAIL,
             kind=NotificationKind.EMAIL_LECTURER_SUMMARY, recipient=lecturer.email,
