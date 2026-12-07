@@ -156,3 +156,30 @@ def activate(model: RecognitionModel, *, actor: User, ip: str | None = None) -> 
 
 def active_model() -> RecognitionModel | None:
     return db.session.scalar(db.select(RecognitionModel).filter_by(is_active=True))
+
+
+def purge_all_biometrics(*, actor_id: int | None = None) -> dict[str, int]:
+    """Retention (plan 10.2): delete every face image, face sample row and model file.
+
+    Attendance records, sessions and model history rows are kept; models can no longer be used, and
+    recognition needs new consent, capture and training. Not reversible.
+    """
+    import shutil
+
+    images = db.session.scalar(db.select(db.func.count()).select_from(FaceSample)) or 0
+    db.session.execute(db.delete(FaceSample))
+    db.session.execute(db.update(RecognitionModel).values(is_active=False))
+    face_root = Path(current_app.instance_path) / "face_data"
+    shutil.rmtree(face_root, ignore_errors=True)
+    face_root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    model_files = 0
+    folder = models_folder()
+    if folder.is_dir():
+        for path in folder.iterdir():
+            if path.is_file():
+                path.unlink()
+                model_files += 1
+    result = {"face_samples": images, "model_files": model_files}
+    audit("biometrics.purged", user_id=actor_id, entity="face_data", details=result)
+    db.session.commit()
+    return result
