@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Audit log · KTU Attendance{% endblock %}
+{% block content %}
+  <h1>Audit log</h1>
+  <p class="muted">Every login, admin change, session step, override, training run, export and message failure.
+    Entries cannot be edited or deleted from the app.</p>
+  <form method="get" class="filters" role="search">
+    <div class="field"><label for="action">Action</label>
+      <select id="action" name="action">
+        <option value="">All</option>
+        {% for f in families %}
+          <optgroup label="{{ f }}">
+            <option value="{{ f }}" {{ 'selected' if action == f }}>{{ f }} (all)</option>
+            {% for a in actions if a.split('.')[0] == f and a != f %}<option value="{{ a }}" {{ 'selected' if action == a }}>{{ a }}</option>{% endfor %}
+          </optgroup>
+        {% endfor %}
+      </select></div>
+    <div class="field"><label for="user_id">Who</label>
+      <select id="user_id" name="user_id">
+        <option value="">Anyone</option>
+        {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if user_id == u.id }}>{{ u.full_name }}</option>{% endfor %}
+      </select></div>
+    <div class="field"><label for="date_from">From</label><input id="date_from" name="date_from" type="date" value="{{ date_from }}"></div>
+    <div class="field"><label for="date_to">To</label><input id="date_to" name="date_to" type="date" value="{{ date_to }}"></div>
+    <div class="field"><button class="button" type="submit">Filter</button></div>
+  </form>
+  <p class="muted">{{ total }} entr{{ 'y' if total == 1 else 'ies' }}.</p>
+  {% if rows %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>On</th><th>Details</th><th>IP</th></tr></thead>
+    <tbody>
+    {% for entry, user in rows %}
+      <tr>
+        <td>{{ entry.created_at.strftime('%d %b %Y %H:%M:%S') }}</td>
+        <td>{{ user.full_name if user else 'System' }}</td>
+        <td><code>{{ entry.action }}</code></td>
+        <td>{{ entry.entity or '' }}{{ (' #' ~ entry.entity_id) if entry.entity_id }}</td>
+        <td class="wrap small">{% if entry.details %}{% for k, v in entry.details.items() %}{{ k }}: {{ v }}{{ '; ' if not loop.last }}{% endfor %}{% endif %}</td>
+        <td class="small">{{ entry.ip_address or '' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if pages > 1 %}
+    {% set args = {'action': action or None, 'user_id': user_id, 'date_from': date_from or None, 'date_to': date_to or None} %}
+    <nav class="pager" aria-label="Pages">
+      {% if page > 1 %}<a href="{{ url_for('audit_log.list_entries', page=page - 1, **args) }}">← Newer</a>{% endif %}
+      <span class="muted">Page {{ page }} of {{ pages }}</span>
+      {% if page < pages %}<a href="{{ url_for('audit_log.list_entries', page=page + 1, **args) }}">Older →</a>{% endif %}
+    </nav>
+  {% endif %}
+  {% endif %}
+{% endblock %}

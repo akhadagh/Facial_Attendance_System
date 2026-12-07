@@ -154,6 +154,22 @@ bb's Validation captures.
 **Gate:** a finalised practice session delivers a real SMS and email (needs an Arkesel account with credit and
 an approved sender ID, and a Gmail App Password).
 
+## Stages 10 and 11: everything that can be built before the pilot (PR open, 3 Dec 2026)
+
+- Admin **reopen** of a finalised session with a reason (plan 5.4). Unsent messages are cancelled; finalising again
+  sends a CORRECTION SMS only to students whose result changed, and a corrected summary to the lecturer.
+- **Audit log** page for admins (filter by action, person, dates).
+- **Final evaluation** on Test images at the chosen threshold: `scripts/evaluate_model.py` writes the report figures
+  (accuracy, precision, recall, F1, FAR, FRR, misidentification, ms per face) with camera, lighting and distance.
+- **Retention purge**: `scripts/purge_biometrics.py` deletes all face images and model files, keeps records.
+- Security review with evidence (`docs/security-review.md`), hostile-input tests, limitations, pilot checklist with
+  go/no-go and paper-register comparison, user guide.
+- 284 tests on MySQL. No database changes.
+
+**Still needs bb (cannot be done in the cloud):** captures (enrolment, validation, test), threshold, mock lecture,
+wall camera, real SMS and email credentials, dress rehearsal, pilot, the evaluation run, report chapters from the
+measured figures, the `v1.0` tag.
+
 ## Open items
 
 - [x] Give Claude push access to GitHub.

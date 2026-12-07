@@ -82,6 +82,21 @@
         <strong>{{ problems }}</strong> with a problem{% endif %}.
         <a href="{{ url_for('messages.list_messages', session_id=session.id) }}">See messages</a></p>
     {% endif %}
+    {% if session.status.value == 'finalised' and current_user.is_admin %}
+      <details class="card spaced">
+        <summary>Reopen to correct a result (admin)</summary>
+        <p class="muted small">Unlocks the session so results can be changed. The reason is kept in the audit log.
+          Messages not yet sent are cancelled; after finalising again, only students whose result changed get a
+          CORRECTION SMS, and the lecturer gets a corrected summary.</p>
+        <form method="post" action="{{ url_for('sessions.reopen', session_id=session.id) }}" class="row-form"
+              data-confirm="Reopen this finalised session?">
+          {{ form.hidden_tag() }}
+          <div class="field"><label for="reason">Reason</label>
+            <input id="reason" name="reason" required minlength="5" maxlength="255" placeholder="e.g. Paper register shows Kofi was present"></div>
+          <div class="field"><button type="submit" class="button button-secondary">Reopen session</button></div>
+        </form>
+      </details>
+    {% endif %}
     <div class="table-wrap">
     <table class="table">
       <thead><tr><th>Student</th><th>Result</th><th>Arrived</th><th>Rounds seen</th><th>Notes</th>{% if session.status.value == 'ended' %}<th>Decide</th>{% endif %}</tr></thead>
