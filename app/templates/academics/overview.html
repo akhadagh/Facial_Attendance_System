@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Academic setup · KTU Attend{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Academic setup</h1>
+      <p class="page-subtitle">Faculties, programmes, terms, classes and course offerings used to set up attendance.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-primary btn-sm" href="{{ url_for('academics.create_offering') }}">Add course offering</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('academics.search') }}">Search academic records</a>
+    </div>
+  </div>
+
+  {% if unverified.programmes or unverified.offerings or unverified.lecturers %}
+  <div class="alert alert-warning">
+    <strong>Some imported records still need confirmation:</strong>
+    {{ unverified.programmes }} programme(s), {{ unverified.offerings }} offering(s) and
+    {{ unverified.lecturers }} lecturer profile(s) are marked unverified.
+  </div>
+  {% endif %}
+
+  <div class="grid-3">
+    <a class="stat-card" href="{{ url_for('academics.departments') }}">
+      <div class="stat-value">{{ counts.faculties }}</div>
+      <div class="stat-label">Faculties</div>
+      <p class="stat-desc muted small">{{ counts.departments }} departments</p>
+    </a>
+    <a class="stat-card" href="{{ url_for('academics.programmes') }}">
+      <div class="stat-value">{{ counts.programmes }}</div>
+      <div class="stat-label">Programmes</div>
+      <p class="stat-desc muted small">{{ counts.levels }} levels</p>
+    </a>
+    <a class="stat-card" href="{{ url_for('academics.calendar') }}">
+      <div class="stat-value">{{ counts.years }}</div>
+      <div class="stat-label">Academic years</div>
+      <p class="stat-desc muted small">Semesters and current term</p>
+    </a>
+    <a class="stat-card" href="{{ url_for('academics.classes') }}">
+      <div class="stat-value">{{ counts.classes }}</div>
+      <div class="stat-label">Class groups</div>
+      <p class="stat-desc muted small">{{ counts.classrooms }} classrooms</p>
+    </a>
+    <a class="stat-card" href="{{ url_for('academics.lecturers') }}">
+      <div class="stat-value">{{ counts.lecturers }}</div>
+      <div class="stat-label">Lecturer profiles</div>
+      <p class="stat-desc muted small">Directory and linked accounts</p>
+    </a>
+    <a class="stat-card" href="{{ url_for('academics.offerings') }}">
+      <div class="stat-value">{{ counts.offerings }}</div>
+      <div class="stat-label">Course offerings</div>
+      <p class="stat-desc muted small">Ready for session setup</p>
+    </a>
+  </div>
+
+  <section class="card mt-4">
+    <h2 class="card-title">How the academic records connect</h2>
+    <p class="muted">
+      Faculty → Department → Programme → Level → Academic year and semester → Course offering → Lecturer and class.
+      The attendance session setup reads the offering so the course, expected students and classroom are already filled in.
+    </p>
+    <p class="muted small">
+      No face images or biometric templates are imported with academic data. Student biometric data remains in the
+      private instance folder and is handled only by the enrolment module.
+    </p>
+  </section>
+{% endblock %}

@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Academic search · KTU Attend{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Find a course or class</h1>
+      <p class="page-subtitle">Search by course, lecturer, programme, level, semester, academic year or student index number.</p>
+    </div>
+    <div class="page-actions">
+      {% if current_user.is_admin %}
+      <a class="btn btn-outline btn-sm" href="{{ url_for('academics.overview') }}">Academic setup</a>
+      {% endif %}
+      <a class="btn btn-outline btn-sm" href="{{ url_for('academics.my_courses') }}">My courses</a>
+    </div>
+  </div>
+
+  <form method="get" class="card" role="search" data-autosubmit data-loading>
+    <div class="field">
+      <label for="q">Search</label>
+      <input id="q" name="q" value="{{ filters.query }}" class="form-control" list="academic-suggestions"
+             autocomplete="off" placeholder="Course code or title, lecturer, programme, semester, year, student index…">
+      <datalist id="academic-suggestions">
+        {% for o in options.course %}<option value="{{ o.label }}"></option>{% endfor %}
+        {% for o in options.programme %}<option value="{{ o.label }}"></option>{% endfor %}
+        {% for o in options.lecturer %}<option value="{{ o.label }}"></option>{% endfor %}
+      </datalist>
+    </div>
+
+    <div class="grid-3">
+      <div class="field"><label for="faculty_id">Faculty</label>
+        <select id="faculty_id" name="faculty_id" class="form-control academic-filter" data-field="faculty">
+          <option value="">All faculties</option>
+          {% for o in options.faculty %}<option value="{{ o.id }}" {{ 'selected' if filters.faculty_id == o.id }}>{{ o.label }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="department_id">Department</label>
+        <select id="department_id" name="department_id" class="form-control academic-filter" data-field="department">
+          <option value="">All departments</option>
+          {% for o in options.department %}<option value="{{ o.id }}" {{ 'selected' if filters.department_id == o.id }}>{{ o.label }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="programme_id">Programme</label>
+        <select id="programme_id" name="programme_id" class="form-control academic-filter" data-field="programme">
+          <option value="">All programmes</option>
+          {% for o in options.programme %}<option value="{{ o.id }}" {{ 'selected' if filters.programme_id == o.id }}>{{ o.label }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="level_id">Level</label>
+        <select id="level_id" name="level_id" class="form-control academic-filter" data-field="level">
+          <option value="">All levels</option>
+          {% for o in options.level %}<option value="{{ o.id }}" {{ 'selected' if filters.level_id == o.id }}>{{ o.label }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="academic_year_id">Academic year</label>
+        <select id="academic_year_id" name="academic_year_id" class="form-control academic-filter" data-field="academic_year">
+          <option value="">All years</option>
+          {% for o in options.academic_year %}<option value="{{ o.id }}" {{ 'selected' if filters.academic_year_id == o.id }}>{{ o.label }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="semester_id">Semester</label>
+        <select id="semester_id" name="semester_id" class="form-control academic-filter" data-field="semester">
+          <option value="">All semesters</option>
+          {% for o in options.semester %}<option value="{{ o.id }}" {{ 'selected' if filters.semester_id == o.id }}>{{ o.label }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="course_id">Course</label>
+        <select id="course_id" name="course_id" class="form-control academic-filter" data-field="course">
+          <option value="">All courses</option>
+          {% for o in options.course %}<option value="{{ o.id }}" {{ 'selected' if filters.course_id == o.id }}>{{ o.label }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="lecturer_id">Lecturer</label>
+        <select id="lecturer_id" name="lecturer_id" class="form-control academic-filter" data-field="lecturer">
+          <option value="">All lecturers</option>
+          {% for o in options.lecturer %}<option value="{{ o.id }}" {{ 'selected' if filters.lecturer_id == o.id }}>{{ o.label }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="class_group_id">Class</label>
+        <select id="class_group_id" name="class_group_id" class="form-control academic-filter" data-field="class_group">
+          <option value="">All classes</option>
+          {% for o in options.class_group %}<option value="{{ o.id }}" {{ 'selected' if filters.class_group_id == o.id }}>{{ o.label }}</option>{% endfor %}
+        </select></div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Search</button>
+      <a class="btn btn-outline" href="{{ url_for('academics.search') }}">Clear filters</a>
+    </div>
+  </form>
+
+  {% if chips %}
+  <div class="filter-chips" aria-label="Active filters">
+    {% for chip in chips %}
+      <a class="filter-chip" href="{{ url_for('academics.search', **chip.remove_args) }}">
+        {{ chip.label }} <span aria-hidden="true">×</span><span class="sr-only">Remove filter</span>
+      </a>
+    {% endfor %}
+    <a class="filter-chip filter-chip-clear" href="{{ url_for('academics.search') }}">Clear all</a>
+  </div>
+  {% endif %}
+
+  <section class="card" aria-live="polite">
+    <div class="card-header">
+      <h2 class="card-title">Course offerings</h2>
+      <span class="badge badge-enrolled">{{ results.offerings_total }} found</span>
+    </div>
+    {% if results.offerings %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Course</th><th>Programme / level</th><th>Term</th><th>Lecturer(s)</th><th>Classroom</th><th>Expected</th><th>Status</th><th style="width:170px;">Action</th></tr>
+        </thead>
+        <tbody>
+          {% for o in results.offerings %}
+          <tr>
+            <td><strong>{{ o.course.code }}</strong><br><span class="muted small">{{ o.course.title }}</span></td>
+            <td>{{ o.programme.name }}<br><span class="muted small">{{ o.level.name }}{% if o.class_group %} · {{ o.class_group.name }}{% endif %}</span></td>
+            <td>{{ o.semester.label }}</td>
+            <td>{{ o.lecturer_names or 'Not assigned' }}{% if o.allocations and not o.is_verified %}<br><span class="badge badge-review" style="font-size:10px;">Unverified</span>{% endif %}</td>
+            <td>{{ o.classroom.name if o.classroom else 'Not set' }}</td>
+            <td>{{ results.counts.get(o.id, 0) }}</td>
+            <td><span class="badge badge-{{ 'present' if o.is_verified else 'review' }}">{{ 'Confirmed' if o.is_verified else 'Needs check' }}</span></td>
+            <td>
+              <a class="btn-link btn-sm" href="{{ url_for('sessions.create_session', offering_id=o.id) }}">Set up attendance</a>
+              {% if current_user.is_admin %}
+              <br><a class="btn-link btn-sm" href="{{ url_for('academics.edit_offering', offering_id=o.id) }}">Edit</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if results.pages > 1 %}
+    <nav class="pagination" aria-label="Search result pages">
+      {% if results.page > 1 %}
+        <a class="btn btn-outline btn-sm" href="{{ url_for('academics.search', page=results.page - 1, **filters.as_args()) }}">Previous</a>
+      {% endif %}
+      <span class="muted small">Page {{ results.page }} of {{ results.pages }}</span>
+      {% if results.page < results.pages %}
+        <a class="btn btn-outline btn-sm" href="{{ url_for('academics.search', page=results.page + 1, **filters.as_args()) }}">Next</a>
+      {% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <p class="muted">No course offering matches these filters. Try clearing a filter or searching for a course code.</p>
+    {% endif %}
+  </section>
+
+  {% if results.programmes %}
+  <section class="card">
+    <h2 class="card-title">Programmes</h2>
+    <ul class="plain">
+      {% for p in results.programmes %}
+      <li style="padding:var(--space-sm) 0;border-bottom:1px solid var(--color-border);">
+        {{ p.name }} <span class="muted small">· {{ p.department.name }}{% if p.award %} · {{ p.award }}{% endif %}</span>
+        {% if not p.is_verified %}<span class="badge badge-review" style="font-size:10px;">Unverified</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if results.lecturers %}
+  <section class="card">
+    <h2 class="card-title">Lecturer profiles</h2>
+    <ul class="plain">
+      {% for l in results.lecturers %}
+      <li style="padding:var(--space-sm) 0;border-bottom:1px solid var(--color-border);">
+        {{ l.full_name }} <span class="muted small">· {{ l.designation or 'Designation not confirmed' }}{% if l.department %} · {{ l.department.name }}{% endif %}</span>
+        {% if not l.is_verified %}<span class="badge badge-review" style="font-size:10px;">Unverified</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if results.students and current_user.is_admin %}
+  <section class="card">
+    <h2 class="card-title">Students</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Index number</th><th>Name</th><th>Programme</th><th>Class</th><th></th></tr></thead>
+        <tbody>
+          {% for s in results.students %}
+          <tr>
+            <td>{{ s.index_number }}</td><td>{{ s.full_name }}</td>
+            <td>{{ s.programme_name or '—' }}</td><td>{{ s.class_group_name or '—' }}</td>
+            <td><a class="btn-link btn-sm" href="{{ url_for('students.view_student', student_id=s.id) }}">View</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+{% endblock %}

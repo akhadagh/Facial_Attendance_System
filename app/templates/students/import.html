@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_field.html" import field %}
+{% block title %}Import students · KTU Attend{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Import students</h1>
+      <p class="page-subtitle">Import a UTF-8 CSV. Every row is checked first; nothing is written if any row has an error.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-outline btn-sm" href="{{ url_for('students.export_csv') }}">Export CSV</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('students.list_students') }}">Back to students</a>
+    </div>
+  </div>
+
+  <section class="card" style="max-width:760px;">
+    <form method="post" enctype="multipart/form-data" novalidate data-loading>
+      {{ form.hidden_tag() }}
+      {{ field(form.file) }}
+      <p class="muted small">Required columns: <code>index_number</code>, <code>full_name</code>, <code>phone_number</code>.
+        Optional: <code>email</code>, <code>programme</code>, <code>level</code>, <code>class_group</code>.
+        Programme, level and class names must already exist in Academic setup.</p>
+      <div class="form-actions">
+        {{ form.submit(class="btn btn-primary", **{"data-loading-text": "Importing…"}) }}
+        <a class="btn btn-outline" href="{{ url_for('students.list_students') }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  {% if result and result.errors %}
+  <section class="card" style="max-width:760px;">
+    <h2 class="card-title">Errors to fix</h2>
+    <ul class="plain">
+      {% for error in result.errors %}<li class="field-error">{{ error }}</li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+{% endblock %}

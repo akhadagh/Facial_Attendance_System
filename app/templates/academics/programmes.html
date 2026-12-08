@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Programmes · KTU Attend{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Programmes</h1>
+      <p class="page-subtitle">Programmes belong to a department. Imported entries show their verification state.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-primary btn-sm" href="{{ url_for('academics.create_programme') }}">Add programme</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('academics.overview') }}">Back to academic setup</a>
+    </div>
+  </div>
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Programme</th><th>Award / type</th><th>Duration</th><th>Department</th><th>Verification</th><th></th></tr></thead>
+      <tbody>
+        {% for p in rows %}
+        <tr>
+          <td>
+            {{ p.name }}
+            {% if p.verification_note %}<div class="muted small">{{ p.verification_note }}</div>{% endif %}
+          </td>
+          <td>{{ p.award or '—' }}{% if p.programme_type %} · {{ p.programme_type }}{% endif %}</td>
+          <td>{{ (p.duration_years ~ ' years') if p.duration_years else '—' }}</td>
+          <td>{{ p.department.name }}</td>
+          <td><span class="badge badge-{{ 'present' if p.is_verified else 'review' }}">{{ 'Confirmed' if p.is_verified else 'Needs check' }}</span></td>
+          <td><a class="btn-link btn-sm" href="{{ url_for('academics.edit_programme', programme_id=p.id) }}">Edit</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <section class="card"><p class="muted">No programmes yet. Click Add programme to create the first one.</p></section>
+  {% endif %}
+{% endblock %}

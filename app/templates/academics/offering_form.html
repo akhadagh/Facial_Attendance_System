@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "_field.html" import field %}
+{% block title %}{{ 'Edit' if offering else 'Add' }} course offering · KTU Attend{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ 'Edit course offering' if offering else 'Add course offering' }}</h1>
+      <p class="page-subtitle">The expected student count is taken from students linked to the programme, level and class.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-outline btn-sm" href="{{ url_for('academics.offerings') }}">Back to offerings</a>
+      {% if offering %}<a class="btn btn-outline btn-sm" href="{{ url_for('academics.search', q=offering.course.code) }}">Open in search</a>{% endif %}
+    </div>
+  </div>
+
+  <section class="card" style="max-width:680px;">
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {% for f in form if f.name not in ('csrf_token', 'submit') %}
+        {% if f.type == 'BooleanField' %}
+          <div class="field">
+            <label style="display:flex;align-items:center;gap:var(--space-sm);font-weight:500;">{{ f() }} {{ f.label.text }}</label>
+            {% for error in f.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+          </div>
+        {% else %}
+          {{ field(f) }}
+        {% endif %}
+      {% endfor %}
+      <div class="form-actions">
+        {{ form.submit(class="btn btn-primary") }}
+        <a class="btn btn-outline" href="{{ url_for('academics.offerings') }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  {% if offering %}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Offering summary</h2>
+      <span class="badge badge-{{ 'present' if offering.is_verified else 'review' }}">{{ 'Confirmed' if offering.is_verified else 'Needs check' }}</span>
+    </div>
+    <dl class="summary-list">
+      <div><dt>Course</dt><dd>{{ summary.course }}</dd></div>
+      <div><dt>Programme and level</dt><dd>{{ summary.programme }} · {{ summary.level }}{% if offering.class_group %} · {{ offering.class_group.name }}{% endif %}</dd></div>
+      <div><dt>Term</dt><dd>{{ summary.academic_year }} · {{ summary.semester }}</dd></div>
+      <div><dt>Classroom</dt><dd>{{ summary.classroom }}</dd></div>
+      <div><dt>Expected students</dt><dd>{{ summary.expected }}</dd></div>
+      <div><dt>Source</dt><dd>{{ offering.source or 'Entered in the app' }}</dd></div>
+    </dl>
+    {% if not offering.is_verified %}
+    <form method="post" action="{{ url_for('academics.verify_offering', offering_id=offering.id) }}" style="margin-top:var(--space-md);">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline btn-sm" type="submit">Confirm this offering is accurate</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Lecturers</h2>
+    {% if offering.allocations %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Lecturer</th><th>Role</th><th>Verification</th><th></th></tr></thead>
+        <tbody>
+          {% for a in offering.allocations %}
+          <tr>
+            <td>{{ a.lecturer_profile.full_name }}</td>
+            <td>{{ a.role or 'Lecturer' }}</td>
+            <td><span class="badge badge-{{ 'present' if a.is_verified else 'review' }}">{{ 'Confirmed' if a.is_verified else 'Needs check' }}</span></td>
+            <td>
+              {% if not a.is_verified %}
+              <form method="post" action="{{ url_for('academics.verify_allocation', allocation_id=a.id) }}" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn-link btn-sm" type="submit">Confirm</button>
+              </form>
+              {% endif %}
+              <form method="post" action="{{ url_for('academics.remove_allocation', allocation_id=a.id) }}" style="display:inline;"
+                    data-confirm="Remove this lecturer from the offering?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn-link btn-sm danger" type="submit">Remove</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">No lecturer is assigned to this offering yet.</p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('academics.add_allocation', offering_id=offering.id) }}" novalidate style="margin-top:var(--space-md);">
+      {{ allocation_form.hidden_tag() }}
+      <div class="grid-3">
+        {{ field(allocation_form.lecturer_profile_id) }}
+        {{ field(allocation_form.role) }}
+        <div class="field">
+          <label style="display:flex;align-items:center;gap:var(--space-sm);font-weight:500;margin-top:1.9rem;">
+            {{ allocation_form.is_verified() }} {{ allocation_form.is_verified.label.text }}
+          </label>
+        </div>
+      </div>
+      {{ allocation_form.submit(class="btn btn-outline btn-sm") }}
+    </form>
+  </section>
+
+  {% if current_user.is_admin %}
+  <section class="card">
+    <h2 class="card-title">Remove offering</h2>
+    <p class="muted small">Removing deactivates the offering so it no longer appears in setup, while existing attendance sessions and history stay intact.</p>
+    <form method="post" action="{{ url_for('academics.delete_offering', offering_id=offering.id) }}"
+          data-confirm="Remove this course offering? Existing attendance sessions stay in history.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline danger" type="submit">Remove offering</button>
+    </form>
+  </section>
+  {% endif %}
+  {% endif %}
+{% endblock %}

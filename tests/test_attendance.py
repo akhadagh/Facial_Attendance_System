@@ -250,6 +250,13 @@ def test_create_session_checks(setup):
                                actor=other)
 
 
+def test_create_session_refuses_an_overlapping_course_session(setup):
+    now = utcnow()
+    with pytest.raises(ServiceError, match="already overlaps"):
+        service.create_session(setup["course"], scheduled_start=now, scheduled_end=now + timedelta(minutes=30),
+                               title="Clash", actor=setup["lecturer"])
+
+
 def test_start_creates_one_pending_row_per_student_and_snapshots_rules(setup):
     s = setup["session"]
     service.start_session(s, actor=setup["lecturer"])

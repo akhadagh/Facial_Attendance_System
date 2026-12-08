@@ -164,7 +164,8 @@ def test_hostile_text_is_stored_safely_and_escaped(client, app, text):
     s = db.session.scalar(db.select(Student).filter_by(index_number="B0123456"))
     if s is not None:  # the name validator may refuse it; if stored, it must come back escaped
         page = client.get("/students/").data
-        assert b"<script>" not in page
+        # base.html now carries legitimate <script> tags, so check the hostile payload is escaped
+        assert b"<script>alert(1)</script>" not in page
     assert db.session.scalar(db.select(db.func.count()).select_from(Student)) in (0, 1)  # table still there
 
 

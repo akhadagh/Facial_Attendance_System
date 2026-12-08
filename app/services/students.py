@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import csv
+import io
+from dataclasses import dataclass, field
 
 from flask import current_app
 
 from .. import validation
 from ..extensions import db
-from ..models import (Consent, ConsentStatus, FaceSample, RecognitionModel, Student, StudentStatus, User,
-                      audit, utcnow)
+from ..models import (AcademicLevel, ClassGroup, Consent, ConsentStatus, FaceSample, Programme, RecognitionModel,
+                      Student, StudentStatus, User, audit, utcnow)
 from . import ServiceError, face_store
 
 
@@ -21,6 +23,10 @@ class StudentData:
     email: str | None = None
     programme: str | None = None
     class_group: str | None = None
+    programme_id: int | None = None
+    level_id: int | None = None
+    class_group_id: int | None = None
+    level_raw: str | None = None
 
 
 def _clean(data: StudentData) -> StudentData:
@@ -32,6 +38,9 @@ def _clean(data: StudentData) -> StudentData:
             email=validation.email(data.email),
             programme=(data.programme or "").strip() or None,
             class_group=(data.class_group or "").strip() or None,
+            programme_id=data.programme_id or None,
+            level_id=data.level_id or None,
+            class_group_id=data.class_group_id or None,
         )
     except ValueError as exc:
         raise ServiceError(str(exc)) from exc
@@ -39,6 +48,124 @@ def _clean(data: StudentData) -> StudentData:
         if value and (len(value) > limit or any(ch in value for ch in "<>{}")):
             raise ServiceError(f"{label} must be under {limit} characters, without < > {{ }}.")
     return clean
+
+
+CSV_COLUMNS = ("index_number", "full_name", "phone_number", "email", "programme", "level", "class_group")
+
+
+def _safe_csv(value) -> str:
+    """Stop a cell that begins with a formula character from being executed by a spreadsheet."""
+    text = "" if value is None else str(value)
+    return "'" + text if text.startswith(("=", "+", "-", "@")) else text
+
+
+@dataclass
+class ImportResult:
+    imported: int = 0
+    errors: list[str] = field(default_factory=list)
+
+
+def export_csv() -> str:
+    """Administrator export. Biometric images and templates are never included."""
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\r\n")
+    writer.writerow([*CSV_COLUMNS, "status", "consent"])
+    rows = db.session.scalars(db.select(Student).order_by(Student.index_number)).all()
+    for student in rows:
+        writer.writerow([_safe_csv(value) for value in (
+            student.index_number, student.full_name, student.phone_number, student.email or "",
+            student.programme_name or "", student.level_ref.name if student.level_ref else "",
+            student.class_group_name or "", student.status.value,
+            "given" if student.has_consent else (student.current_consent.value if student.current_consent else "not recorded"),
+        )])
+    return out.getvalue()
+
+
+def _resolve_import(data: StudentData) -> StudentData:
+    """Resolve optional programme/level/class names and validate the whole row before writing."""
+    programmes = {p.name.casefold(): p for p in db.session.scalars(db.select(Programme)).all()}
+    levels = {}
+    for level in db.session.scalars(db.select(AcademicLevel)).all():
+        levels[level.name.casefold()] = level
+        levels[str(level.number)] = level
+    groups = {g.name.casefold(): g for g in db.session.scalars(db.select(ClassGroup)).all()}
+
+    if data.programme:
+        programme = programmes.get(data.programme.casefold())
+        if programme is None:
+            raise ServiceError(f"Programme '{data.programme}' was not found.")
+        data.programme_id = programme.id
+        data.programme = programme.name
+    if data.class_group:
+        group = groups.get(data.class_group.casefold())
+        if group is None:
+            raise ServiceError(f"Class group '{data.class_group}' was not found.")
+        data.class_group_id = group.id
+        data.class_group = group.name
+        data.programme_id = data.programme_id or group.programme_id
+    if data.level_raw:
+        level = levels.get(data.level_raw.casefold()) or levels.get(data.level_raw)
+        if level is None:
+            raise ServiceError(f"Level '{data.level_raw}' was not found.")
+        data.level_id = level.id
+    return _clean(data)
+
+
+def import_csv(text: str, *, actor: User, ip: str | None = None) -> ImportResult:
+    """Import a CSV all-or-nothing after validating every row. Stops before writing on any error."""
+    reader = csv.DictReader(io.StringIO(text))
+    headers = {(name or "").strip().lower() for name in (reader.fieldnames or [])}
+    missing = {"index_number", "full_name", "phone_number"} - headers
+    if missing:
+        return ImportResult(errors=[f"Missing required column(s): {', '.join(sorted(missing))}."])
+    result = ImportResult()
+    staged: list[StudentData] = []
+    seen_index: set[str] = set()
+    seen_phone: set[str] = set()
+    for line_no, row in enumerate(reader, start=2):
+        values = {(key or "").strip().lower(): (value or "").strip().lstrip("'") for key, value in row.items()}
+        if not any(values.values()):
+            continue
+        data = StudentData(
+            index_number=values.get("index_number", ""), full_name=values.get("full_name", ""),
+            phone_number=values.get("phone_number", ""), email=values.get("email", ""),
+            programme=values.get("programme", ""), class_group=values.get("class_group", ""))
+        data.level_raw = values.get("level", "")
+        try:
+            if not data.index_number:
+                raise ServiceError("Index number is required.")
+            if not data.full_name:
+                raise ServiceError("Full name is required.")
+            if not data.phone_number:
+                raise ServiceError("Phone number is required.")
+            clean = _resolve_import(data)
+        except ServiceError as exc:
+            result.errors.append(f"Line {line_no}: {exc}")
+            continue
+        if clean.index_number in seen_index:
+            result.errors.append(f"Line {line_no}: index number {clean.index_number} is repeated in this file.")
+            continue
+        if clean.phone_number in seen_phone:
+            result.errors.append(f"Line {line_no}: phone number for {clean.index_number} is repeated in this file.")
+            continue
+        if db.session.scalar(db.select(Student).where(Student.index_number == clean.index_number)) is not None:
+            result.errors.append(f"Line {line_no}: index number {clean.index_number} is already registered.")
+            continue
+        if db.session.scalar(db.select(Student).where(Student.phone_number == clean.phone_number)) is not None:
+            result.errors.append(f"Line {line_no}: phone number for {clean.index_number} is already registered.")
+            continue
+        seen_index.add(clean.index_number)
+        seen_phone.add(clean.phone_number)
+        staged.append(clean)
+    if result.errors:
+        return result
+    if not staged:
+        result.errors.append("The file did not contain any student rows.")
+        return result
+    for data in staged:
+        save_student(data, actor=actor, ip=ip)
+    result.imported = len(staged)
+    return result
 
 
 def save_student(data: StudentData, *, actor: User, student: Student | None = None,
@@ -57,6 +184,15 @@ def save_student(data: StudentData, *, actor: User, student: Student | None = No
         db.session.add(student)
     for field in ("index_number", "full_name", "phone_number", "email", "programme", "class_group"):
         setattr(student, field, getattr(data, field))
+    if data.programme_id and db.session.get(Programme, data.programme_id) is None:
+        raise ServiceError("Choose a valid programme.")
+    if data.level_id and db.session.get(AcademicLevel, data.level_id) is None:
+        raise ServiceError("Choose a valid level.")
+    if data.class_group_id and db.session.get(ClassGroup, data.class_group_id) is None:
+        raise ServiceError("Choose a valid class group.")
+    student.programme_id = data.programme_id
+    student.level_id = data.level_id
+    student.class_group_id = data.class_group_id
     db.session.flush()
     audit("student.registered" if creating else "student.updated", user_id=actor.id, entity="student",
           entity_id=student.id, ip_address=ip)

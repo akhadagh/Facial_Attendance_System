@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Academic calendar · KTU Attend{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Academic years and semesters</h1>
+      <p class="page-subtitle">Offerings are placed in a semester, so attendance history can be grouped by term.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-primary btn-sm" href="{{ url_for('academics.create_year') }}">Add academic year</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('academics.create_semester') }}">Add semester</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('academics.overview') }}">Back</a>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2 class="card-title">Academic years</h2>
+    {% if years %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Year</th><th>Starts</th><th>Ends</th><th>Current</th><th></th></tr></thead>
+        <tbody>
+          {% for y in years %}
+          <tr>
+            <td>{{ y.name }}</td>
+            <td>{{ y.start_date or '—' }}</td>
+            <td>{{ y.end_date or '—' }}</td>
+            <td>{% if y.is_current %}<span class="badge badge-present">Current</span>{% else %}<span class="muted small">—</span>{% endif %}</td>
+            <td><a class="btn-link btn-sm" href="{{ url_for('academics.edit_year', year_id=y.id) }}">Edit</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="muted">No academic years yet.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Semesters</h2>
+    {% if semesters %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Semester</th><th>Academic year</th><th>Starts</th><th>Ends</th><th>Current</th><th></th></tr></thead>
+        <tbody>
+          {% for s in semesters %}
+          <tr>
+            <td>{{ s.name }}</td><td>{{ s.academic_year.name }}</td>
+            <td>{{ s.start_date or '—' }}</td><td>{{ s.end_date or '—' }}</td>
+            <td>{% if s.is_current %}<span class="badge badge-present">Current</span>{% else %}<span class="muted small">—</span>{% endif %}</td>
+            <td><a class="btn-link btn-sm" href="{{ url_for('academics.edit_semester', semester_id=s.id) }}">Edit</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="muted">No semesters yet.</p>{% endif %}
+  </section>
+{% endblock %}

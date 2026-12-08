@@ -4,7 +4,7 @@ def test_home_page_sends_visitors_to_login(client):
     assert response.headers["Location"].endswith("/login")
     page = client.get("/login")
     assert page.status_code == 200
-    assert b"KTU Facial Recognition Attendance" in page.data
+    assert b"KTU Attend" in page.data
 
 
 def test_health_reports_database_ok(client):

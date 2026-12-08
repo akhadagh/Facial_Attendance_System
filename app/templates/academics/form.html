@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_field.html" import field %}
+{% block title %}{{ heading }} · KTU Attend{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ heading }}</h1>
+      <p class="page-subtitle">Academic records are kept separate from attendance and never contain face images.</p>
+    </div>
+  </div>
+
+  <section class="card" style="max-width:680px;">
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {% for f in form if f.name not in ('csrf_token', 'submit') %}
+        {% if f.type == 'BooleanField' %}
+          <div class="field">
+            <label style="display:flex;align-items:center;gap:var(--space-sm);font-weight:500;">
+              {{ f() }} {{ f.label.text }}
+            </label>
+            {% for error in f.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+          </div>
+        {% else %}
+          {{ field(f) }}
+        {% endif %}
+      {% endfor %}
+      <div class="form-actions">
+        {{ form.submit(class="btn btn-primary") }}
+        <a class="btn btn-outline" href="{{ cancel_url }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

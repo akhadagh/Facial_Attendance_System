@@ -1,56 +1,119 @@
 {% extends "base.html" %}
-{% block title %}Students · KTU Attendance{% endblock %}
+{% from "_icon.html" import icon %}
+{% block title %}Students · KTU Attend{% endblock %}
 {% block content %}
   <div class="page-head">
-    <h1>Students</h1>
-    <a class="button" href="{{ url_for('students.create_student') }}">Register student</a>
+    <div>
+      <h1 class="page-title">Our students</h1>
+      <p class="page-subtitle">Find and manage the students registered for this class.</p>
+    </div>
+    <div class="page-actions">
+      <a href="{{ url_for('students.import_csv') }}" class="btn btn-outline btn-sm">Import CSV</a>
+      <a href="{{ url_for('students.export_csv') }}" class="btn btn-outline btn-sm">Export CSV</a>
+      <a href="{{ url_for('students.create_student') }}" class="btn btn-primary btn-sm">Register student</a>
+    </div>
   </div>
-  <form method="get" class="filters" role="search">
-    <div class="field"><label for="q">Search</label>
-      <input id="q" name="q" value="{{ q }}" placeholder="Index number, name or phone"></div>
-    <div class="field"><label for="status">Status</label>
-      <select id="status" name="status">
+
+  <form method="get" class="filters" role="search" style="margin-bottom:var(--space-lg);">
+    <div class="field" style="flex:1;min-width:260px;">
+      <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Search student name or index number…</label>
+      <input id="q" name="q" value="{{ q }}" placeholder="Search…" class="form-control">
+    </div>
+    <div class="field" style="min-width:160px;">
+      <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Status</label>
+      <select id="status" name="status" class="form-control">
         {% for value, label in [('active', 'Active'), ('inactive', 'Inactive'), ('all', 'All')] %}
           <option value="{{ value }}" {{ 'selected' if status == value }}>{{ label }}</option>
         {% endfor %}
-      </select></div>
-    <div class="field"><label for="consent">Consent</label>
-      <select id="consent" name="consent">
+      </select>
+    </div>
+    <div class="field" style="min-width:180px;">
+      <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Consent</label>
+      <select id="consent" name="consent" class="form-control">
         {% for value, label in [('', 'Any'), ('given', 'Given'), ('none', 'Not recorded or withdrawn')] %}
           <option value="{{ value }}" {{ 'selected' if consent == value }}>{{ label }}</option>
         {% endfor %}
-      </select></div>
-    <div class="field"><button class="button" type="submit">Filter</button></div>
+      </select>
+    </div>
+    <div class="field">
+      <button class="btn btn-primary btn-sm" type="submit">Filter</button>
+    </div>
   </form>
-  <p class="muted">{{ total }} student{{ 's' if total != 1 }} found.</p>
-  {% if rows %}
-  <div class="table-wrap">
-  <table class="table">
-    <thead><tr><th>Index number</th><th>Name</th><th>Programme</th><th>Consent</th><th>Face images</th><th>Status</th></tr></thead>
-    <tbody>
-    {% for student, consent_status in rows %}
-      <tr>
-        <td><a href="{{ url_for('students.view_student', student_id=student.id) }}">{{ student.index_number }}</a></td>
-        <td>{{ student.full_name }}</td>
-        <td>{{ student.programme or '' }}</td>
-        <td>{% if consent_status and consent_status.value == 'given' %}<span class="chip chip-present">Given</span>
-            {% elif consent_status %}<span class="chip chip-absent">Withdrawn</span>
-            {% else %}<span class="chip chip-late">Not recorded</span>{% endif %}</td>
-        <td>{{ samples.get(student.id, 0) }}</td>
-        <td>{{ student.status.value|capitalize }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title"><span class="card-icon">{{ icon('clipboard-list', 20) }}</span>Class register</h2>
+        <p class="muted small">{{ total }} student{{ 's' if total != 1 }} registered</p>
+      </div>
+      <span class="badge badge-enrolled">{{ total }} students</span>
+    </div>
+
+    {% if rows %}
+    <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th style="width:48px;"></th><th>Student</th><th style="width:140px;">Index number</th><th style="width:130px;">Programme</th><th style="width:110px;">Consent</th><th style="width:100px;">Status</th><th style="width:120px;">Face images</th><th style="width:120px;">Action</th></tr>
+      </thead>
+      <tbody>
+      {% for student, consent_status in rows %}
+        <tr>
+          <td>
+            <div style="width:36px;height:36px;border-radius:50%;background:var(--color-light-blue);display:flex;align-items:center;justify-content:center;font-size:var(--font-size-sm);font-weight:600;color:var(--ktu-blue);">
+              {{ student.full_name[0] }}
+            </div>
+          </td>
+          <td>
+            <div style="font-weight:600;">{{ student.full_name }}</div>
+            <div class="muted small">{{ student.index_number }}</div>
+          </td>
+          <td><span class="muted small">{{ student.programme or '—' }}</span></td>
+          <td>
+            {% if consent_status and consent_status.value == 'given' %}<span class="badge badge-present" style="font-size:10px;padding:3px 8px;">Given</span>
+            {% elif consent_status %}<span class="badge badge-absent" style="font-size:10px;padding:3px 8px;">Withdrawn</span>
+            {% else %}<span class="badge badge-pending" style="font-size:10px;padding:3px 8px;">Not recorded</span>{% endif %}
+          </td>
+          <td><span class="badge badge-{{ 'present' if student.status.value=='active' else 'absent' }}" style="font-size:10px;padding:3px 8px;">{{ student.status.value|capitalize }}</span></td>
+          <td>{{ samples.get(student.id, 0) }}</td>
+          <td>
+            <a href="{{ url_for('students.view_student', student_id=student.id) }}" class="btn-link btn-sm">View</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if pages > 1 %}
+    <nav class="pager" aria-label="Pages">
+      {% if page > 1 %}<a href="{{ url_for('students.list_students', q=q, status=status, consent=consent, page=page - 1) }}">← Newer</a>{% endif %}
+      <span class="muted">Page {{ page }} of {{ pages }}</span>
+      {% if page < pages %}<a href="{{ url_for('students.list_students', q=q, status=status, consent=consent, page=page + 1) }}">Next →</a>{% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">{{ icon('users', 48) }}</div>
+      <p style="margin:0 0 var(--space-sm);font-weight:600;">No students yet</p>
+      <p class="muted" style="margin:0;">Click <strong>Register student</strong> to add the first one.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- Student face registration note panel -->
+  <section class="card" style="background:#FDF6E7;border-color:#ECD59F;">
+    <div style="display:flex;align-items:flex-start;gap:var(--space);">
+      <span style="font-size:20px;line-height:1;">{{ icon('camera', 20) }}</span>
+      <div>
+        <h3 style="margin:0 0 var(--space-sm);font-size:var(--font-size-lg);color:var(--color-late);">Student face registration</h3>
+        <p style="margin:0;color:var(--color-text-secondary);font-size:var(--font-size-base);">
+          The application will capture 10–20 facial images per consenting student, using different orientations
+          and lighting conditions. Face capture requires signed consent first.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div style="text-align:center;color:var(--color-text-secondary);font-size:var(--font-size-sm);padding:var(--space-lg) 0;">
+    KTU Attend · Koforidua Technical University
   </div>
-  {% if pages > 1 %}
-  <nav class="pager" aria-label="Pages">
-    {% if page > 1 %}<a href="{{ url_for('students.list_students', q=q, status=status, consent=consent, page=page - 1) }}">Previous</a>{% endif %}
-    <span class="muted">Page {{ page }} of {{ pages }}</span>
-    {% if page < pages %}<a href="{{ url_for('students.list_students', q=q, status=status, consent=consent, page=page + 1) }}">Next</a>{% endif %}
-  </nav>
-  {% endif %}
-  {% else %}
-    <section class="card"><p class="muted">{{ 'No students match these filters.' if q or consent or status != 'active' else 'No students yet. Click Register student to add the first one.' }}</p></section>
-  {% endif %}
 {% endblock %}

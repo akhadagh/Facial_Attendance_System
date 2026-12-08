@@ -17,7 +17,7 @@ from ..models import (AttendanceRecord, AttendanceStatus, Channel, ClassSession,
 from ..vision.detector import FaceDetector
 from ..vision.recogniser import LBPHRecogniser
 from ..workers.camera_worker import CameraBusy, JobInfo, get_worker
-from . import ServiceError, calibration, training
+from . import ServiceError, academics, calibration, training
 
 CHECK_IN_OPENS_MINUTES = 10
 MAX_SESSION_HOURS = 6
@@ -34,10 +34,16 @@ def can_manage(user: User, session: ClassSession) -> bool:
 # ---------- create / cancel ----------
 
 def create_session(course: Course, *, scheduled_start: datetime, scheduled_end: datetime, title: str | None,
-                   actor: User, ip: str | None = None) -> ClassSession:
+                   actor: User, offering=None, classroom_id: int | None = None,
+                   ip: str | None = None) -> ClassSession:
     if not course.is_active:
         raise ServiceError("This course is inactive.")
-    if actor.role == Role.LECTURER and course.lecturer_id != actor.id:
+    if offering is not None:
+        if offering.course_id != course.id:
+            raise ServiceError("That course offering does not match the chosen course.")
+        if not academics.can_manage_offering(actor, offering):
+            raise ServiceError("You can only create sessions for your own courses.")
+    elif actor.role == Role.LECTURER and course.lecturer_id != actor.id:
         raise ServiceError("You can only create sessions for your own courses.")
     if scheduled_end <= scheduled_start:
         raise ServiceError("The end time must be after the start time.")
@@ -45,10 +51,31 @@ def create_session(course: Course, *, scheduled_start: datetime, scheduled_end: 
         raise ServiceError(f"A session cannot be longer than {MAX_SESSION_HOURS} hours.")
     if scheduled_end < utcnow():
         raise ServiceError("This session would already be over. Check the date and times.")
+    clash = db.session.scalar(
+        db.select(ClassSession).where(
+            ClassSession.course_id == course.id,
+            ClassSession.status.in_((SessionStatus.SCHEDULED, SessionStatus.RUNNING)),
+            ClassSession.scheduled_start < scheduled_end,
+            ClassSession.scheduled_end > scheduled_start))
+    if clash is not None:
+        raise ServiceError("An active session for this course already overlaps that time. "
+                           "Edit or cancel the existing session first.")
     title = (title or "").strip() or None
     if title and (len(title) > 160 or any(ch in title for ch in "<>{}")):
         raise ServiceError("Title must be under 160 characters, without < > { }.")
-    session = ClassSession(course_id=course.id, lecturer_id=course.lecturer_id, title=title,
+    lecturer_id = course.lecturer_id
+    if offering is not None:
+        if actor.role == Role.LECTURER:
+            lecturer_id = actor.id
+        elif lecturer_id is None:
+            linked = next((a.lecturer_profile.user_id for a in offering.allocations
+                           if a.lecturer_profile and a.lecturer_profile.user_id), None)
+            lecturer_id = linked or actor.id
+    elif lecturer_id is None:
+        lecturer_id = actor.id
+    session = ClassSession(course_id=course.id, lecturer_id=lecturer_id, title=title,
+                           offering_id=offering.id if offering is not None else None,
+                           classroom_id=classroom_id,
                            scheduled_start=scheduled_start, scheduled_end=scheduled_end)
     db.session.add(session)
     db.session.flush()

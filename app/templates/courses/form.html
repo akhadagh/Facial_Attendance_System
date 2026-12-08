@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% from "_field.html" import field %}
-{% block title %}{{ 'Edit ' ~ course.code if course else 'Add course' }} · KTU Attendance{% endblock %}
+{% block title %}{{ 'Edit ' ~ course.code if course else 'Add course' }} · KTU Attend{% endblock %}
 {% block content %}
-  <section class="card narrow">
-    <h1>{{ 'Edit ' ~ course.code if course else 'Add a course' }}</h1>
+  <section class="card" style="max-width:560px;margin:0 auto;">
+    <div class="card-header">
+      <h1 class="card-title">{{ 'Edit ' ~ course.code if course else 'Add a course' }}</h1>
+    </div>
     <form method="post" novalidate>
       {{ form.hidden_tag() }}
       {{ field(form.code, "off") }}
@@ -11,8 +13,12 @@
       {{ field(form.lecturer_id) }}
       {{ field(form.programme, "off") }}
       {{ field(form.level, "off") }}
-      {{ form.submit(class="button") }}
-      <a class="cancel" href="{{ url_for('courses.view_course', course_id=course.id) if course else url_for('courses.list_courses') }}">Cancel</a>
+      {{ field(form.programme_id) }}
+      {{ field(form.level_id) }}
+      <div class="form-actions">
+        {{ form.submit(class="btn btn-primary") }}
+        <a class="btn btn-outline" href="{{ url_for('courses.view_course', course_id=course.id) if course else url_for('courses.list_courses') }}">Cancel</a>
+      </div>
     </form>
   </section>
 {% endblock %}

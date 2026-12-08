@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Classes and classrooms · KTU Attend{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Levels, class groups and classrooms</h1>
+      <p class="page-subtitle">A class group combines a programme and a level. Classrooms are optional on an offering.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-primary btn-sm" href="{{ url_for('academics.create_class_group') }}">Add class group</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('academics.create_classroom') }}">Add classroom</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('academics.create_level') }}">Add level</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('academics.overview') }}">Back</a>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2 class="card-title">Levels</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Number</th><th>Name</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for l in levels %}
+          <tr><td>{{ l.number }}</td><td>{{ l.name }}</td>
+            <td><span class="badge badge-{{ 'present' if l.is_active else 'absent' }}">{{ 'Active' if l.is_active else 'Inactive' }}</span></td>
+            <td><a class="btn-link btn-sm" href="{{ url_for('academics.edit_level', level_id=l.id) }}">Edit</a></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Class groups</h2>
+    {% if groups %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Class group</th><th>Programme</th><th>Level</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for g in groups %}
+          <tr><td>{{ g.name }}</td><td>{{ g.programme.name }}</td><td>{{ g.level.name }}</td>
+            <td><span class="badge badge-{{ 'present' if g.is_active else 'absent' }}">{{ 'Active' if g.is_active else 'Inactive' }}</span></td>
+            <td><a class="btn-link btn-sm" href="{{ url_for('academics.edit_class_group', group_id=g.id) }}">Edit</a></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="muted">No class groups yet.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Classrooms</h2>
+    {% if rooms %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Classroom</th><th>Building</th><th>Capacity</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for r in rooms %}
+          <tr><td>{{ r.name }}</td><td>{{ r.building or '—' }}</td><td>{{ r.capacity or '—' }}</td>
+            <td><span class="badge badge-{{ 'present' if r.is_active else 'absent' }}">{{ 'Active' if r.is_active else 'Inactive' }}</span></td>
+            <td><a class="btn-link btn-sm" href="{{ url_for('academics.edit_classroom', classroom_id=r.id) }}">Edit</a></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="muted">No classrooms yet. Add one when its name is confirmed; the seed does not invent room names.</p>{% endif %}
+  </section>
+{% endblock %}

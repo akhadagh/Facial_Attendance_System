@@ -1,142 +1,224 @@
 {% extends "base.html" %}
+{% from "_icon.html" import icon %}
 {% from "sessions/_chip.html" import status_chip, session_chip %}
-{% block title %}{{ course.code }} session · KTU Attendance{% endblock %}
+{% block title %}{{ course.code }} session · KTU Attend{% endblock %}
 {% block content %}
-  <p><a href="{{ url_for('sessions.list_sessions') }}">All sessions</a></p>
   <div class="page-head">
     <div>
-      <h1>{{ course.code }}: {{ session.title or course.title }}</h1>
-      <p class="muted">{{ session.scheduled_start.strftime('%A %d %B %Y, %H:%M') }} to {{ session.scheduled_end.strftime('%H:%M') }} · {{ session_chip(session.status) }}</p>
-    </div>
-    <div class="actions">
-      {% if session.status.value == 'scheduled' %}
-        <form method="post" action="{{ url_for('sessions.cancel', session_id=session.id) }}" class="inline" data-confirm="Cancel this session?">
-          {{ form.hidden_tag() }}<button type="submit" class="link-button danger">Cancel session</button></form>
-        <form method="post" action="{{ url_for('sessions.start', session_id=session.id) }}" class="inline">
-          {{ form.hidden_tag() }}<button type="submit" class="button">Start session</button></form>
-      {% elif session.status.value == 'running' %}
-        {% if not engine_running %}
-        <form method="post" action="{{ url_for('sessions.resume', session_id=session.id) }}" class="inline">
-          {{ form.hidden_tag() }}<button type="submit" class="button button-secondary">Resume camera</button></form>
+      <h1 class="page-title">{{ course.code }}: {{ session.title or course.title }}</h1>
+      <p class="page-subtitle">
+        {{ session.scheduled_start.strftime('%A %d %B %Y, %H:%M') }} to {{ session.scheduled_end.strftime('%H:%M') }}
+        · <span class="status-indicator"><span class="status-dot status-dot-{{ 'ok' if session.status.value=='running' else 'pending' }}"></span>{{ session.status.value|capitalize }}</span>
+        {% if session.offering %}
+        <br><span class="small">{{ session.offering.programme.name }} · {{ session.offering.level.name }}{% if session.classroom %} · {{ session.classroom.name }}{% endif %}</span>
+        {% elif session.classroom %}
+        <br><span class="small">{{ session.classroom.name }}</span>
         {% endif %}
-        <form method="post" action="{{ url_for('sessions.end', session_id=session.id) }}" class="inline" data-confirm="End the session? The camera stops and every student is scored.">
-          {{ form.hidden_tag() }}<button type="submit" class="button">End session</button></form>
-      {% elif session.status.value == 'ended' %}
-        <form method="post" action="{{ url_for('sessions.finalise', session_id=session.id) }}" class="inline"
-              data-confirm="Finalise? Results are locked and {{ rows|length }} SMS messages plus 1 summary email are queued.">
-          {{ form.hidden_tag() }}<button type="submit" class="button" {{ 'disabled' if counts.get('review') }}>Finalise</button></form>
-      {% elif session.status.value == 'finalised' %}
-        <a class="button button-secondary" href="{{ url_for('sessions.export', session_id=session.id) }}">Download CSV</a>
-      {% endif %}
+      </p>
+    </div>
+    <div class="page-actions" style="justify-content:flex-end;">
+      <a href="{{ url_for('sessions.list_sessions') }}" class="btn btn-outline btn-sm">All sessions</a>
     </div>
   </div>
 
-  {% if session.status.value == 'running' %}
-  <div class="alert alert-error" id="camera-banner" role="alert" hidden></div>
-  <div class="capture" id="live" data-live-url="{{ url_for('sessions.live', session_id=session.id) }}"
-       data-stream-url="{{ url_for('sessions.stream', session_id=session.id) }}">
-    <div>
-      <div class="preview">
-        <img id="preview" alt="Live classroom camera" hidden>
-        <div class="preview-empty" id="preview-empty">Camera starting…</div>
-      </div>
-      <p class="muted small">Green box: confirmed student (3 of 5 frames agree). Grey: unknown or not in this class. Nothing is recorded for unknown faces.</p>
+  {% if session.status.value == 'scheduled' %}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-icon">{{ icon('calendar', 20) }}</span>Session scheduled</h2>
     </div>
-    <div>
-      <section class="card">
-        <p class="instruction" id="round-text">Waiting for the first round…</p>
-        <p><strong id="checked-in">0</strong> of <strong id="total">{{ rows|length }}</strong> checked in</p>
-        <ul class="plain small muted" id="notes"></ul>
-      </section>
-      <div class="table-wrap">
+    <p class="muted">Press <strong>Start session</strong> when the class begins. Check-in opens
+      10 minutes before the scheduled start time. The camera then checks the class every 5 minutes.</p>
+    <div class="form-actions">
+      <form method="post" action="{{ url_for('sessions.cancel', session_id=session.id) }}" class="inline" data-confirm="Cancel this session?">
+        {{ form.hidden_tag() }}<button type="submit" class="btn btn-outline btn-sm">Cancel session</button>
+      </form>
+      <form method="post" action="{{ url_for('sessions.start', session_id=session.id) }}" class="inline">
+        {{ form.hidden_tag() }}<button type="submit" class="btn btn-primary btn-sm">Start session</button>
+      </form>
+    </div>
+  </section>
+
+  {% elif session.status.value == 'running' %}
+  <!-- Live attendance workspace -->
+  <div class="grid-2" style="grid-template-columns: 1.15fr 0.85fr; gap: var(--space-lg);">
+    <!-- Camera preview panel -->
+    <section class="card" style="min-height:520px;">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title"><span class="card-icon">{{ icon('video', 20) }}</span>Live classroom camera</h2>
+          <p class="muted small">Real-time face detection and recognition</p>
+        </div>
+        <span class="badge" style="background:var(--color-light-blue);color:var(--ktu-blue);">Live</span>
+      </div>
+
+      <div style="position:relative;width:100%;aspect-ratio:16/9;background:#111827;border-radius:var(--radius);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--color-text-secondary);margin-bottom:var(--space);">
+        <img id="preview" alt="Live classroom camera" style="width:100%;height:100%;object-fit:cover;display:none;">
+        <div id="preview-empty" style="text-align:center;">Camera starting…</div>
+      </div>
+
+      <div style="display:flex;gap:var(--space);justify-content:center;margin-bottom:var(--space);">
+        <span class="badge badge-{{ 'present' if True else 'pending' }}">Camera: <span id="camera-status">On</span></span>
+        <span class="badge badge-present" id="engine-status">Engine: Running</span>
+      </div>
+
+      <div id="camera-banner" class="alert alert-error" style="display:none;margin-bottom:var(--space);"></div>
+
+      <p class="instruction" id="round-text" style="font-size:var(--font-size-base);font-weight:600;margin:0 0 var(--space-sm);">Waiting for the first round…</p>
+      <div class="progress" style="margin-bottom:var(--space-sm);"><div class="progress-bar" id="round-progress" style="width:0%;"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:var(--font-size-sm);color:var(--color-text-secondary);margin-bottom:var(--space-lg);">
+        <span><strong id="checked-in">0</strong> of <strong id="total">{{ rows|length }}</strong> checked in</span>
+        <span id="round-time">Round —</span>
+      </div>
+
+      <div class="table-wrap" style="max-height:220px;overflow-y:auto;">
         <table class="table">
-          <thead><tr><th>Student</th><th>Arrived</th><th>Last seen</th></tr></thead>
+          <thead>
+            <tr><th style="width:40px;"></th><th>Student</th><th style="width:120px;">Index</th><th style="width:110px;">Time</th></tr>
+          </thead>
           <tbody id="live-rows"></tbody>
         </table>
       </div>
-    </div>
+    </section>
+
+    <!-- Session controls panel -->
+    <section class="card" style="min-height:520px;">
+      <div class="card-header">
+        <h2 class="card-title"><span class="card-icon">{{ icon('sliders-horizontal', 20) }}</span>Session controls</h2>
+      </div>
+
+      <div class="form-actions" style="flex-direction:column;gap:var(--space-sm);">
+        {% if not engine_running %}
+        <form method="post" action="{{ url_for('sessions.resume', session_id=session.id) }}" class="inline">
+          {{ form.hidden_tag() }}<button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Resume camera</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('sessions.end', session_id=session.id) }}" class="inline" data-confirm="End the session? The camera stops and every student is scored.">
+          {{ form.hidden_tag() }}<button type="submit" class="btn btn-danger btn-sm" style="width:100%;">End session</button>
+        </form>
+      </div>
+
+      <div class="mt-4">
+        <h3 style="font-size:var(--font-size-lg);margin:0 0 var(--space-sm);color:var(--color-text);">Recognition states</h3>
+        <ul class="plain" style="margin:0;">
+          <li style="padding:var(--space-sm) 0;border-bottom:1px solid var(--color-border);font-size:var(--font-size-sm);color:var(--color-text-secondary);">
+            <span class="badge badge-present" style="font-size:10px;">Face detected</span>
+            <span class="muted">Green box — confirmed student</span>
+          </li>
+          <li style="padding:var(--space-sm) 0;border-bottom:1px solid var(--color-border);font-size:var(--font-size-sm);color:var(--color-text-secondary);">
+            <span class="badge badge-pending" style="font-size:10px;">Unknown</span>
+            <span class="muted">Grey box — not enrolled or no match</span>
+          </li>
+          <li style="padding:var(--space-sm) 0;font-size:var(--font-size-sm);color:var(--color-text-secondary);">
+            <span class="badge badge-review" style="font-size:10px;">Uncertain match</span>
+            <span class="muted">Sent to review</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="mt-4">
+        <h3 style="font-size:var(--font-size-lg);margin:0 0 var(--space-sm);color:var(--color-text);">Notes</h3>
+        <ul class="plain small muted" id="notes" style="margin:0;"></ul>
+      </div>
+    </section>
   </div>
+
   <script src="{{ url_for('static', filename='js/live.js') }}"></script>
+
+  {% elif session.status.value in ('ended', 'finalised') %}
+  <!-- Session results -->
+  <div class="grid-4">
+    {% for key, label in [('present', 'Present'), ('late', 'Late'), ('absent', 'Absent'), ('review', 'Needs review')] %}
+      {% if key != 'review' or counts.get('review') %}
+    <div class="stat-card" style="text-align:left;">
+      <div class="stat-value">{{ counts.get(key, 0) }}</div>
+      <div class="stat-label">{{ label }}</div>
+    </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  {% if session.status.value == 'ended' %}
+    {% if counts.get('review') %}
+    <div class="alert alert-warning">
+      {{ counts.get('review') }} student{{ 's' if counts.get('review') != 1 }} need{{ 's' if counts.get('review') == 1 }} your decision before you can finalise. They are listed first.
+    </div>
+    {% else %}
+    <div class="alert alert-success">
+      No reviews left. Check the results, then click <strong>Finalise</strong>.
+    </div>
+    {% endif %}
   {% endif %}
 
-  {% if session.status.value in ('ended', 'finalised') %}
-    <div class="stats">
-      {% for key, label in [('present', 'Present'), ('late', 'Late'), ('absent', 'Absent'), ('review', 'Needs review')] %}
-        {% if key != 'review' or counts.get('review') %}
-        <section class="card"><h2>{{ label }}</h2><p class="stat">{{ counts.get(key, 0) }}</p></section>
-        {% endif %}
-      {% endfor %}
-    </div>
-    {% if session.status.value == 'ended' %}
-      {% if counts.get('review') %}
-        <div class="alert alert-warning" role="status">{{ counts.get('review') }} student{{ 's' if counts.get('review') != 1 }} need{{ 's' if counts.get('review') == 1 }} your decision before you can finalise. They are listed first.</div>
-      {% else %}
-        <div class="alert alert-success" role="status">No reviews left. Check the results, then click Finalise.</div>
-      {% endif %}
-    {% endif %}
-    {% if session.status.value == 'finalised' and messages %}
-      {% set done = messages.get('delivered', 0) + messages.get('sent', 0) %}
-      {% set problems = messages.get('failed', 0) + messages.get('undelivered', 0) %}
-      <p class="spaced">Messages: <strong>{{ done }}</strong> delivered or sent,
-        {{ messages.get('queued', 0) + messages.get('sending', 0) + messages.get('submitted', 0) }} on the way{% if problems %},
-        <strong>{{ problems }}</strong> with a problem{% endif %}.
-        <a href="{{ url_for('messages.list_messages', session_id=session.id) }}">See messages</a></p>
-    {% endif %}
-    {% if session.status.value == 'finalised' and current_user.is_admin %}
-      <details class="card spaced">
-        <summary>Reopen to correct a result (admin)</summary>
-        <p class="muted small">Unlocks the session so results can be changed. The reason is kept in the audit log.
-          Messages not yet sent are cancelled; after finalising again, only students whose result changed get a
-          CORRECTION SMS, and the lecturer gets a corrected summary.</p>
-        <form method="post" action="{{ url_for('sessions.reopen', session_id=session.id) }}" class="row-form"
-              data-confirm="Reopen this finalised session?">
+  {% if session.status.value == 'finalised' and messages %}
+    {% set done = messages.get('delivered', 0) + messages.get('sent', 0) %}
+    {% set problems = messages.get('failed', 0) + messages.get('undelivered', 0) %}
+    <p class="mt-4">Messages: <strong>{{ done }}</strong> delivered or sent,
+      {{ messages.get('queued', 0) + messages.get('sending', 0) + messages.get('submitted', 0) }} on the way{% if problems %},
+      <strong>{{ problems }}</strong> with a problem{% endif %}.
+      <a href="{{ url_for('messages.list_messages', session_id=session.id) }}">See messages</a></p>
+  {% endif %}
+
+  {% if session.status.value == 'finalised' and current_user.is_admin %}
+  <section class="card mt-4">
+    <details style="border:1px solid var(--color-border);border-radius:var(--radius);overflow:hidden;">
+      <summary style="padding:var(--space);font-weight:600;cursor:pointer;background:var(--color-bg);">Reopen to correct a result (admin)</summary>
+      <div style="padding:var(--space-lg);">
+        <p class="muted small">Unlocks the session so results can be changed. The reason is kept in the audit log.</p>
+        <form method="post" action="{{ url_for('sessions.reopen', session_id=session.id) }}" class="row-form" data-confirm="Reopen this finalised session?">
           {{ form.hidden_tag() }}
           <div class="field"><label for="reason">Reason</label>
             <input id="reason" name="reason" required minlength="5" maxlength="255" placeholder="e.g. Paper register shows Kofi was present"></div>
-          <div class="field"><button type="submit" class="button button-secondary">Reopen session</button></div>
+          <div class="field"><button type="submit" class="btn btn-outline btn-sm">Reopen session</button></div>
         </form>
-      </details>
-    {% endif %}
-    <div class="table-wrap">
-    <table class="table">
-      <thead><tr><th>Student</th><th>Result</th><th>Arrived</th><th>Rounds seen</th><th>Notes</th>{% if session.status.value == 'ended' %}<th>Decide</th>{% endif %}</tr></thead>
-      <tbody>
-      {% for r, st in rows %}
-        <tr id="r{{ r.id }}">
-          <td>{{ st.full_name }}<br><span class="muted small">{{ st.index_number }}</span></td>
-          <td>{{ status_chip(r.final_status) }}{% if r.final_status.value == 'late' and r.minutes_late %}<br><span class="muted small">{{ r.minutes_late }} min late</span>{% endif %}
-              {% if r.status_source.value != 'auto' %}<br><span class="muted small">set by {{ r.status_source.value }}</span>{% endif %}</td>
-          <td>{{ r.arrival_at.strftime('%H:%M') if r.arrival_at else '—' }}</td>
-          <td>{{ r.rounds_seen }} of {{ r.rounds_eligible }}</td>
-          <td class="wrap small">{{ r.review_reason or '' }}{% if r.override_reason %}<br>Reason: {{ r.override_reason }}{% endif %}</td>
-          {% if session.status.value == 'ended' %}
-          <td>
-            <form method="post" action="{{ url_for('sessions.decide', session_id=session.id, record_id=r.id) }}" class="decide">
-              {{ form.hidden_tag() }}
-              <select name="status" aria-label="Result for {{ st.full_name }}">
-                {% if r.final_status.value == 'review' %}<option value="" selected>Choose…</option>{% endif %}
-                {% for c in choices %}<option value="{{ c.value }}" {{ 'selected' if r.final_status == c }}>{{ c.value|upper }}</option>{% endfor %}
-              </select>
-              <input name="reason" maxlength="255" placeholder="{{ 'Reason (optional)' if r.computed_status.value == 'review' else 'Reason (needed to change)' }}" aria-label="Reason">
-              <button type="submit" class="button button-secondary">Save</button>
-            </form>
-          </td>
-          {% endif %}
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    </div>
-    {% if rounds %}
-    <h2 class="spaced">Verification rounds</h2>
-    <p class="muted small">
-      {% for rd in rounds %}Round {{ rd.round_no }} ({{ rd.started_at.strftime('%H:%M') }}): {{ rd.state.value }}{{ '; ' if not loop.last }}{% endfor %}
-    </p>
-    {% endif %}
+      </div>
+    </details>
+  </section>
+  <a class="btn btn-outline btn-sm" href="{{ url_for('sessions.export', session_id=session.id) }}">Download CSV</a>
+  {% elif session.status.value == 'finalised' %}
+  <a class="btn btn-outline btn-sm" href="{{ url_for('sessions.export', session_id=session.id) }}">Download CSV</a>
+  {% endif %}
+
+  <div class="table-wrap mt-4">
+  <table class="table">
+    <thead><tr><th>Student</th><th>Result</th><th>Arrived</th><th>Rounds seen</th><th>Notes</th>{% if session.status.value == 'ended' %}<th style="width:140px;">Decide</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for r, st in rows %}
+      <tr id="r{{ r.id }}">
+        <td>{{ st.full_name }}<br><span class="muted small">{{ st.index_number }}</span></td>
+        <td>{{ status_chip(r.final_status) }}{% if r.final_status.value == 'late' and r.minutes_late %}<br><span class="muted small">{{ r.minutes_late }} min late</span>{% endif %}
+            {% if r.status_source.value != 'auto' %}<br><span class="muted small">set by {{ r.status_source.value }}</span>{% endif %}</td>
+        <td>{{ r.arrival_at.strftime('%H:%M') if r.arrival_at else '—' }}</td>
+        <td>{{ r.rounds_seen }} of {{ r.rounds_eligible }}</td>
+        <td class="wrap small">{{ r.review_reason or '' }}{% if r.override_reason %}<br>Reason: {{ r.override_reason }}{% endif %}</td>
+        {% if session.status.value == 'ended' %}
+        <td>
+          <form method="post" action="{{ url_for('sessions.decide', session_id=session.id, record_id=r.id) }}" class="decide" style="display:flex;gap:var(--space-sm);align-items:center;">
+            {{ form.hidden_tag() }}
+            <select name="status" class="form-control" style="width:110px;padding:6px 8px;font-size:var(--font-size-sm);">
+              {% if r.final_status.value == 'review' %}<option value="" selected>Choose…</option>{% endif %}
+              {% for c in choices %}<option value="{{ c.value }}" {{ 'selected' if r.final_status == c }}>{{ c.value|upper }}</option>{% endfor %}
+            </select>
+            <input name="reason" class="form-control" style="width:120px;padding:6px 8px;font-size:var(--font-size-sm);" maxlength="255" placeholder="Reason">
+            <button type="submit" class="btn btn-outline btn-sm">Save</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  {% if rounds %}
+  <h2 class="mt-4" style="font-size:var(--font-size-lg);">Verification rounds</h2>
+  <p class="muted small">
+    {% for rd in rounds %}Round {{ rd.round_no }} ({{ rd.started_at.strftime('%H:%M') }}): {{ rd.state.value }}{{ '; ' if not loop.last }}{% endfor %}
+  </p>
+  {% endif %}
+
   {% elif session.status.value == 'scheduled' %}
-    <section class="card"><p class="muted">Press Start session when the class begins (from 10 minutes before the start time). The camera then checks the class every {{ config.ROUND_INTERVAL_MINUTES }} minutes.</p></section>
   {% elif session.status.value == 'cancelled' %}
-    <section class="card"><p class="muted">This session was cancelled.</p></section>
+  <section class="card"><p class="muted">This session was cancelled.</p></section>
   {% endif %}
   <script src="{{ url_for('static', filename='js/confirm.js') }}"></script>
 {% endblock %}

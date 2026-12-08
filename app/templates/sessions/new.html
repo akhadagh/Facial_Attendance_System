@@ -1,27 +1,43 @@
 {% extends "base.html" %}
-{% block title %}New session · KTU Attendance{% endblock %}
+{% block title %}New session · KTU Attend{% endblock %}
 {% block content %}
-  <section class="card narrow">
-    <h1>New class session</h1>
+  <section class="card" style="max-width:600px;margin:0 auto;">
+    <div class="card-header">
+      <h1 class="card-title">New class session</h1>
+    </div>
     {% if courses %}
-    <form method="post" novalidate>
+    {% if offering %}
+    <div class="alert alert-info">
+      Setting up attendance for <strong>{{ offering.course.code }} — {{ offering.course.title }}</strong><br>
+      <span class="small">{{ offering.programme.name }} · {{ offering.level.name }} · {{ offering.semester.label }}{% if offering.classroom %} · {{ offering.classroom.name }}{% endif %}</span><br>
+      <span class="small">Lecturer: {{ offering.lecturer_names or 'Not assigned' }} · Expected students: {{ expected if expected is not none else 'Not set' }}</span>
+    </div>
+    {% endif %}
+    <form method="post" novalidate data-confirm="Create this session? Check the course, date, times and class first.">
       {{ form.hidden_tag() }}
-      <div class="field"><label for="course_id">Course</label>
-        <select id="course_id" name="course_id">
-          {% for c in courses %}<option value="{{ c.id }}" {{ 'selected' if values.get('course_id') == c.id|string }}>{{ c.code }}: {{ c.title }}</option>{% endfor %}
+      {% if offering %}<input type="hidden" name="offering_id" value="{{ offering.id }}">{% endif %}
+      <div class="field"><label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Course</label>
+        <select id="course_id" name="course_id" class="form-control" {% if offering %}disabled{% endif %}>
+          {% for c in courses %}<option value="{{ c.id }}" {{ 'selected' if values.get('course_id')|int == c.id }}>{{ c.code }}: {{ c.title }}</option>{% endfor %}
         </select></div>
-      <div class="field"><label for="date">Date</label><input id="date" name="date" type="date" value="{{ values.get('date', '') }}" required></div>
+      <div class="field"><label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Date</label>
+        <input id="date" name="date" type="date" value="{{ values.get('date', '') }}" required class="form-control"></div>
       <div class="row-form">
-        <div class="field"><label for="start">Starts</label><input id="start" name="start" type="time" value="{{ values.get('start', '') }}" required></div>
-        <div class="field"><label for="end">Ends</label><input id="end" name="end" type="time" value="{{ values.get('end', '') }}" required></div>
+        <div class="field" style="flex:1;"><label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Starts</label>
+          <input id="start" name="start" type="time" value="{{ values.get('start', '') }}" required class="form-control"></div>
+        <div class="field" style="flex:1;"><label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Ends</label>
+          <input id="end" name="end" type="time" value="{{ values.get('end', '') }}" required class="form-control"></div>
       </div>
-      <div class="field spaced"><label for="title">Title (optional)</label><input id="title" name="title" maxlength="160" value="{{ values.get('title', '') }}" placeholder="e.g. Week 3 lecture"></div>
-      <button type="submit" class="button">Create session</button>
-      <a class="cancel" href="{{ url_for('sessions.list_sessions') }}">Cancel</a>
+      <div class="field spaced"><label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Title (optional)</label>
+        <input id="title" name="title" maxlength="160" value="{{ values.get('title', '') }}" placeholder="e.g. Week 3 lecture" class="form-control"></div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Create session</button>
+        <a class="btn btn-outline" href="{{ url_for('sessions.list_sessions') }}">Cancel</a>
+      </div>
     </form>
-    <p class="muted small spaced">Times are Ghana time. Check-in opens 10 minutes before the start; you start the camera from the session page.</p>
+    <p class="muted small">Times are Ghana time. Check-in opens 10 minutes before the start; you start the camera from the session page.</p>
     {% else %}
-      <p class="muted">You have no active courses. An administrator assigns courses.</p>
+    <p class="muted">You have no active courses. An administrator assigns courses.</p>
     {% endif %}
   </section>
 {% endblock %}

@@ -1,15 +1,38 @@
 {% extends "base.html" %}
 {% from "_field.html" import field %}
-{% block title %}Log in · KTU Attendance{% endblock %}
+{% block title %}Log in · KTU Attend{% endblock %}
 {% block content %}
-  <section class="card narrow">
-    <h1>Log in</h1>
-    <p class="muted">KTU Facial Recognition Attendance</p>
-    <form method="post" novalidate>
-      {{ form.hidden_tag() }}
-      {{ field(form.email, "username") }}
-      {{ field(form.password, "current-password") }}
-      {{ form.submit(class="button") }}
-    </form>
+  <section class="auth-split">
+    <div class="auth-form-panel">
+      <div class="auth-brand">
+        <img src="{{ url_for('static', filename='img/ktu-logo.png') }}" alt="Koforidua Technical University" class="auth-logo">
+        <h1>KTU Attend</h1>
+        <p>Smart classroom attendance for Koforidua Technical University.</p>
+      </div>
+      <form method="post" novalidate data-login-form data-loading>
+        {{ form.hidden_tag() }}
+        {{ field(form.email, "username") }}
+        <div class="field">
+          {{ form.password.label }}
+          <div class="password-input">
+            {{ form.password(class="form-control", autocomplete="current-password") }}
+            <button type="button" class="password-toggle" data-password-toggle="password"
+                    aria-label="Show password">Show</button>
+          </div>
+          {% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+        {{ form.submit(class="btn btn-primary", **{"data-loading-text": "Signing in…"}) }}
+      </form>
+      <p class="muted small" style="margin-top:var(--space-lg);">Authorised staff only. Attendance results are private.</p>
+      <p class="muted small" style="margin-top:var(--space-sm);">Koforidua Technical University · Innovating for Development</p>
+    </div>
+    <div class="auth-photo">
+      <img src="{{ url_for('static', filename='img/ktu-campus.jpg') }}"
+           alt="A modern teaching block on the Koforidua Technical University campus">
+      <div class="auth-photo-caption">
+        <strong>Attendance without the paper register</strong>
+        <span>Fast, private check-in that keeps lecturers and students on the same page.</span>
+      </div>
+    </div>
   </section>
 {% endblock %}

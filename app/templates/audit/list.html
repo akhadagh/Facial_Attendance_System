@@ -1,12 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Audit log · KTU Attendance{% endblock %}
+{% block title %}Audit log · KTU Attend{% endblock %}
 {% block content %}
-  <h1>Audit log</h1>
-  <p class="muted">Every login, admin change, session step, override, training run, export and message failure.
-    Entries cannot be edited or deleted from the app.</p>
-  <form method="get" class="filters" role="search">
-    <div class="field"><label for="action">Action</label>
-      <select id="action" name="action">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Audit log</h1>
+      <p class="page-subtitle">Every login, admin change, session step, override, training run, export and message failure.</p>
+    </div>
+  </div>
+
+  <form method="get" class="filters mt-4" role="search" style="flex-wrap:wrap;">
+    <div class="field" style="min-width:180px;">
+      <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Action</label>
+      <select id="action" name="action" class="form-control">
         <option value="">All</option>
         {% for f in families %}
           <optgroup label="{{ f }}">
@@ -14,21 +19,29 @@
             {% for a in actions if a.split('.')[0] == f and a != f %}<option value="{{ a }}" {{ 'selected' if action == a }}>{{ a }}</option>{% endfor %}
           </optgroup>
         {% endfor %}
-      </select></div>
-    <div class="field"><label for="user_id">Who</label>
-      <select id="user_id" name="user_id">
+      </select>
+    </div>
+    <div class="field" style="min-width:180px;">
+      <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Who</label>
+      <select id="user_id" name="user_id" class="form-control">
         <option value="">Anyone</option>
         {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if user_id == u.id }}>{{ u.full_name }}</option>{% endfor %}
-      </select></div>
-    <div class="field"><label for="date_from">From</label><input id="date_from" name="date_from" type="date" value="{{ date_from }}"></div>
-    <div class="field"><label for="date_to">To</label><input id="date_to" name="date_to" type="date" value="{{ date_to }}"></div>
-    <div class="field"><button class="button" type="submit">Filter</button></div>
+      </select>
+    </div>
+    <div class="field" style="min-width:140px;">
+      <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">From</label><input id="date_from" name="date_from" type="date" value="{{ date_from }}" class="form-control">
+    </div>
+    <div class="field" style="min-width:140px;">
+      <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">To</label><input id="date_to" name="date_to" type="date" value="{{ date_to }}" class="form-control">
+    </div>
+    <div class="field"><button class="btn btn-primary btn-sm" type="submit">Filter</button></div>
   </form>
-  <p class="muted">{{ total }} entr{{ 'y' if total == 1 else 'ies' }}.</p>
+
+  <p class="muted mt-4">{{ total }} entr{{ 'y' if total == 1 else 'ies' }}.</p>
   {% if rows %}
   <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>On</th><th>Details</th><th>IP</th></tr></thead>
+    <thead><tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>On</th><th>Details</th><th style="width:120px;">IP</th></tr></thead>
     <tbody>
     {% for entry, user in rows %}
       <tr>
@@ -44,12 +57,12 @@
   </table>
   </div>
   {% if pages > 1 %}
-    {% set args = {'action': action or None, 'user_id': user_id, 'date_from': date_from or None, 'date_to': date_to or None} %}
-    <nav class="pager" aria-label="Pages">
-      {% if page > 1 %}<a href="{{ url_for('audit_log.list_entries', page=page - 1, **args) }}">← Newer</a>{% endif %}
-      <span class="muted">Page {{ page }} of {{ pages }}</span>
-      {% if page < pages %}<a href="{{ url_for('audit_log.list_entries', page=page + 1, **args) }}">Older →</a>{% endif %}
-    </nav>
+  {% set args = {'action': action or None, 'user_id': user_id, 'date_from': date_from or None, 'date_to': date_to or None} %}
+  <nav class="pager" aria-label="Pages">
+    {% if page > 1 %}<a href="{{ url_for('audit_log.list_entries', page=page - 1, **args) }}">← Newer</a>{% endif %}
+    <span class="muted">Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a href="{{ url_for('audit_log.list_entries', page=page + 1, **args) }}">Older →</a>{% endif %}
+  </nav>
   {% endif %}
   {% endif %}
 {% endblock %}

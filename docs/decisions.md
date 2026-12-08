@@ -4,6 +4,7 @@ Newest first. Each entry says what was decided, by whom, and why.
 
 | Date | Decision | By | Why |
 | --- | --- | --- | --- |
+| 2026-12-07 | Use the official KTU logo and a campus photo from ktu.edu.gh, plus inlined Lucide icons (ISC) | Claude | Keeps the app self-contained under the strict CSP; no guessed or stock branding |
 | 2026-12-02 | Three MySQL accounts: ktu_app (table-level rights, add-only audit log), ktu_admin (migrations, password never stored), ktu_test (test DB only) | Claude (plan 6, 10.3) | Least privilege; audit trail cannot be altered by the app |
 | 2026-12-02 | Lecturers are users with role 'lecturer', not a separate table | Claude (plan 6) | A lecturer has no data an admin lacks; a separate table would duplicate names and emails |
 | 2026-12-02 | Tests run on the real MySQL test database when TEST_DATABASE_URL is set, otherwise SQLite | Claude | MySQL enforces CHECK and ENUM rules differently; the integrity guarantees must be proven on MySQL |

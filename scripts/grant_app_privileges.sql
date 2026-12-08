@@ -30,6 +30,17 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ktu_attendance.verification_rounds TO 'k
 GRANT SELECT, INSERT, UPDATE, DELETE ON ktu_attendance.round_sightings TO 'ktu_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON ktu_attendance.attendance_records TO 'ktu_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON ktu_attendance.notification_outbox TO 'ktu_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON ktu_attendance.faculties TO 'ktu_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON ktu_attendance.departments TO 'ktu_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON ktu_attendance.programmes TO 'ktu_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON ktu_attendance.academic_levels TO 'ktu_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON ktu_attendance.academic_years TO 'ktu_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON ktu_attendance.semesters TO 'ktu_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON ktu_attendance.class_groups TO 'ktu_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON ktu_attendance.classrooms TO 'ktu_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON ktu_attendance.lecturer_profiles TO 'ktu_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON ktu_attendance.course_offerings TO 'ktu_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON ktu_attendance.lecturer_course_allocations TO 'ktu_app'@'localhost';
 GRANT SELECT, INSERT ON ktu_attendance.audit_log TO 'ktu_app'@'localhost';
 GRANT SELECT ON ktu_attendance.alembic_version TO 'ktu_app'@'localhost';
 

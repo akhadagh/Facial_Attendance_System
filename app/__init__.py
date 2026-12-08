@@ -44,6 +44,7 @@ def create_app(env_name: str | None = None) -> Flask:
     _configure_login(app)
 
     from .auth import bp as auth_bp
+    from .blueprints.academics import bp as academics_bp
     from .blueprints.main import bp as main_bp
     from .blueprints.courses import bp as courses_bp
     from .blueprints.enrolment import bp as enrolment_bp
@@ -57,6 +58,7 @@ def create_app(env_name: str | None = None) -> Flask:
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(users_bp)
+    app.register_blueprint(academics_bp)
     app.register_blueprint(courses_bp)
     app.register_blueprint(students_bp)
     app.register_blueprint(enrolment_bp)
@@ -64,6 +66,20 @@ def create_app(env_name: str | None = None) -> Flask:
     app.register_blueprint(reports_bp)
     app.register_blueprint(messages_bp)
     app.register_blueprint(audit_bp)
+
+    @app.context_processor
+    def inject_academic_year():
+        from flask import g
+        from flask_login import current_user
+
+        if not current_user.is_authenticated:
+            return {}
+        if "current_academic_year" not in g:
+            from .models import AcademicYear
+            g.current_academic_year = db.session.scalar(
+                db.select(AcademicYear.name).filter_by(is_current=True)
+            )
+        return {"current_academic_year": g.current_academic_year}
 
     @app.errorhandler(400)
     def bad_request(_error):
@@ -87,7 +103,8 @@ def create_app(env_name: str | None = None) -> Flask:
         response.headers.setdefault("Referrer-Policy", "same-origin")
         response.headers.setdefault(
             "Content-Security-Policy",
-            "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'",
+            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+            "frame-ancestors 'none'",
         )
         return response
 

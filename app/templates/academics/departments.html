@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Faculties and departments · KTU Attend{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Faculties and departments</h1>
+      <p class="page-subtitle">The top of the academic hierarchy. A department contains programmes and lecturer profiles.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-primary btn-sm" href="{{ url_for('academics.create_faculty') }}">Add faculty</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('academics.create_department') }}">Add department</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('academics.overview') }}">Back</a>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2 class="card-title">Faculties</h2>
+    {% if faculties %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Code</th><th>Faculty</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for f in faculties %}
+          <tr>
+            <td>{{ f.code }}</td><td>{{ f.name }}</td>
+            <td><span class="badge badge-{{ 'present' if f.is_active else 'absent' }}">{{ 'Active' if f.is_active else 'Inactive' }}</span></td>
+            <td><a class="btn-link btn-sm" href="{{ url_for('academics.edit_faculty', faculty_id=f.id) }}">Edit</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="muted">No faculties yet.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Departments</h2>
+    {% if rows %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Code</th><th>Department</th><th>Faculty</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for d in rows %}
+          <tr>
+            <td>{{ d.code }}</td><td>{{ d.name }}</td><td>{{ d.faculty.name }}</td>
+            <td><span class="badge badge-{{ 'present' if d.is_active else 'absent' }}">{{ 'Active' if d.is_active else 'Inactive' }}</span></td>
+            <td><a class="btn-link btn-sm" href="{{ url_for('academics.edit_department', department_id=d.id) }}">Edit</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="muted">No departments yet.</p>{% endif %}
+  </section>
+{% endblock %}

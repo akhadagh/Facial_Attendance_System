@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}My courses · KTU Attend{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ 'Assigned courses' if current_user.is_admin else 'My courses' }}</h1>
+      <p class="page-subtitle">Open an assigned course to set up attendance without re-entering its details.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-outline btn-sm" href="{{ url_for('academics.search') }}">Search all academic records</a>
+      {% if current_user.is_admin %}
+      <a class="btn btn-primary btn-sm" href="{{ url_for('academics.overview') }}">Academic setup</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if offerings %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Course</th><th>Programme / level</th><th>Term</th><th>Classroom</th><th>Expected</th><th>Status</th><th style="width:160px;">Attendance</th></tr>
+      </thead>
+      <tbody>
+        {% for o in offerings %}
+        <tr>
+          <td><strong>{{ o.course.code }}</strong><br><span class="muted small">{{ o.course.title }}</span></td>
+          <td>{{ o.programme.name }}<br><span class="muted small">{{ o.level.name }}{% if o.class_group %} · {{ o.class_group.name }}{% endif %}</span></td>
+          <td>{{ o.semester.label }}</td>
+          <td>{{ o.classroom.name if o.classroom else 'Not set' }}</td>
+          <td>{{ counts.get(o.id, 0) }}</td>
+          <td><span class="badge badge-{{ 'present' if o.is_verified else 'review' }}">{{ 'Confirmed' if o.is_verified else 'Needs check' }}</span></td>
+          <td>
+            <a class="btn btn-primary btn-sm" href="{{ url_for('sessions.create_session', offering_id=o.id) }}">Set up session</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <section class="card">
+    <div class="empty-state">
+      <p style="margin:0 0 var(--space-sm);font-weight:600;">No courses assigned yet.</p>
+      <p class="muted" style="margin:0;">An administrator links lecturer profiles to course offerings.</p>
+    </div>
+  </section>
+  {% endif %}
+{% endblock %}

@@ -14,6 +14,10 @@ instance/*
 *.webp
 *.mp4
 *.avi
+# Branding assets are public, unlike captured face images.
+!app/static/img/
+!app/static/img/*.png
+!app/static/img/*.jpg
 *.yml
 *.yaml
 !.github/**/*.yml

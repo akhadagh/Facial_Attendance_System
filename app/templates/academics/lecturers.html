@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Lecturer profiles · KTU Attend{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Lecturer profiles</h1>
+      <p class="page-subtitle">Names and titles come from the departmental list. Designations, emails and staff numbers are not invented.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-primary btn-sm" href="{{ url_for('academics.create_lecturer') }}">Add lecturer profile</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('academics.overview') }}">Back</a>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Name</th><th>Title</th><th>Designation</th><th>Contact</th><th>Department</th><th>Login account</th><th>Verification</th><th></th></tr></thead>
+      <tbody>
+        {% for l in rows %}
+        <tr>
+          <td>{{ l.full_name }}</td>
+          <td>{{ l.title or '—' }}</td>
+          <td>{{ l.designation or 'Not confirmed' }}</td>
+          <td class="small">
+            {% if l.staff_id %}<div>Staff ID: {{ l.staff_id }}</div>{% endif %}
+            {% if l.email %}<div>{{ l.email }}</div>{% endif %}
+            {% if l.phone_number %}<div>{{ l.phone_number }}</div>{% endif %}
+            {% if not l.staff_id and not l.email and not l.phone_number %}<span class="muted">Not published</span>{% endif %}
+          </td>
+          <td>{{ l.department.name if l.department else '—' }}</td>
+          <td>{{ users.get(l.user_id).email if l.user_id and users.get(l.user_id) else 'Not linked' }}</td>
+          <td><span class="badge badge-{{ 'present' if l.is_verified else 'review' }}">{{ 'Confirmed' if l.is_verified else 'Needs check' }}</span></td>
+          <td><a class="btn-link btn-sm" href="{{ url_for('academics.edit_lecturer', profile_id=l.id) }}">Edit</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if not rows %}<section class="card"><p class="muted">No lecturer profiles yet. Run the academic seed or add one manually.</p></section>{% endif %}
+{% endblock %}

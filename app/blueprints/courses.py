@@ -6,7 +6,7 @@ from flask_login import current_user
 from ..auth import role_required
 from ..auth.forms import ConfirmForm
 from ..extensions import db
-from ..models import Course, Enrolment, Role, Student
+from ..models import AcademicLevel, Course, Enrolment, Programme, Role, Student
 from ..services import ServiceError, courses as course_service
 from .forms import CourseForm, EnrolForm
 
@@ -21,6 +21,13 @@ def _course_for_current_user(course_id: int) -> Course:
     if current_user.role == Role.LECTURER and course.lecturer_id != current_user.id:
         abort(403)
     return course
+
+
+def _academic_choices(form: CourseForm) -> None:
+    programmes = db.session.scalars(db.select(Programme).order_by(Programme.name)).all()
+    levels = db.session.scalars(db.select(AcademicLevel).order_by(AcademicLevel.number)).all()
+    form.programme_id.choices = [(0, "Not set")] + [(p.id, p.name) for p in programmes]
+    form.level_id.choices = [(0, "Not set")] + [(l.id, l.name) for l in levels]
 
 
 def _lecturer_choices(form: CourseForm, course: Course | None = None) -> None:
@@ -47,11 +54,13 @@ def list_courses():
 def create_course():
     form = CourseForm()
     _lecturer_choices(form)
+    _academic_choices(form)
     if form.validate_on_submit():
         try:
             course = course_service.save_course(
                 actor=current_user, code=form.code.data, title=form.title.data, lecturer_id=form.lecturer_id.data,
-                programme=form.programme.data, level=form.level.data, ip=request.remote_addr)
+                programme=form.programme.data, level=form.level.data, programme_id=form.programme_id.data,
+                level_id=form.level_id.data, ip=request.remote_addr)
         except ServiceError as exc:
             flash(str(exc), "error")
         else:
@@ -66,12 +75,13 @@ def edit_course(course_id: int):
     course = _course_for_current_user(course_id)
     form = CourseForm(obj=course)
     _lecturer_choices(form, course)
+    _academic_choices(form)
     if form.validate_on_submit():
         try:
             course_service.save_course(
                 actor=current_user, course=course, code=form.code.data, title=form.title.data,
                 lecturer_id=form.lecturer_id.data, programme=form.programme.data, level=form.level.data,
-                ip=request.remote_addr)
+                programme_id=form.programme_id.data, level_id=form.level_id.data, ip=request.remote_addr)
         except ServiceError as exc:
             db.session.rollback()
             flash(str(exc), "error")

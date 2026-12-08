@@ -1,12 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Face images · {{ student.index_number }} · KTU Attendance{% endblock %}
+{% from "_icon.html" import icon %}
+{% block title %}Face images · {{ student.index_number }} · KTU Attend{% endblock %}
 {% block content %}
-  <p><a href="{{ url_for('students.view_student', student_id=student.id) }}">Back to {{ student.full_name }}</a></p>
-  <h1>Stored face images: {{ student.full_name }}</h1>
-  <p class="muted">Admin only. Opening this page is recorded in the audit log. Delete any image that shows the wrong person or a bad pose.</p>
+  <div class="page-head">
+    <div>
+      <a href="{{ url_for('students.view_student', student_id=student.id) }}" class="btn btn-outline btn-sm">Back to {{ student.full_name }}</a>
+      <h1 class="page-title">Stored face images: {{ student.full_name }}</h1>
+      <p class="page-subtitle">Admin only. Opening this page is recorded in the audit log. Delete any image that shows the wrong person or a bad pose.</p>
+    </div>
+  </div>
+
   {% if samples %}
     {% for batch, items in samples|groupby('capture_batch') %}
-      <h2>Batch {{ batch }} · {{ items[0].split.value }} · {{ items|length }} images</h2>
+    <section class="card mt-4">
+      <h2 class="card-title"><span class="card-icon">{{ icon('package', 20) }}</span>Batch {{ batch }} · {{ items[0].split.value }} · {{ items|length }} images</h2>
       <div class="thumbs">
         {% for s in items %}
           <figure class="thumb">
@@ -14,15 +21,20 @@
             <figcaption>
               <form method="post" action="{{ url_for('enrolment.delete_face', student_id=student.id, sample_id=s.id) }}" data-confirm="Delete this image?">
                 {{ form.hidden_tag() }}
-                <button type="submit" class="link-button danger">Delete</button>
+                <button type="submit" class="btn btn-danger btn-sm btn-icon-only" title="Delete">{{ icon('trash-2', 16) }}</button>
               </form>
             </figcaption>
           </figure>
         {% endfor %}
       </div>
+    </section>
     {% endfor %}
   {% else %}
-    <section class="card"><p class="muted">No images stored for this student.</p></section>
+  <section class="card"><div class="empty-state">
+    <div class="empty-icon">{{ icon('image', 48) }}</div>
+    <p style="margin:0 0 var(--space-sm);font-weight:600;">No images stored</p>
+    <p class="muted" style="margin:0;">No face images stored for this student.</p>
+  </div></section>
   {% endif %}
   <script src="{{ url_for('static', filename='js/confirm.js') }}"></script>
 {% endblock %}

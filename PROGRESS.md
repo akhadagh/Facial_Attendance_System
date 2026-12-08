@@ -170,6 +170,28 @@ an approved sender ID, and a Gmail App Password).
 wall camera, real SMS and email credentials, dress rehearsal, pilot, the evaluation run, report chapters from the
 measured figures, the `v1.0` tag.
 
+## Academic database and search (7 Dec 2026)
+
+- New academic hierarchy: faculties, departments, programmes, levels, academic years and semesters, class groups,
+  classrooms, lecturer profiles, course offerings and lecturer allocations (`migration 0002`).
+- Optional structured links added to courses, students and class sessions; existing free-text data stays intact.
+- Cascading search by faculty, department, programme, level, academic year, semester, course, lecturer, class and
+  keyword, with lecturer scoping, stale filter cleanup, active-filter chips, suggestions, pagination and result totals.
+- Admins manage the records; imported rows carry `is_verified`/`source` and stay marked **Needs check**. Lecturers
+  see only their assigned offerings and can open a pre-filled session setup from one.
+- `scripts/seed_academics.py` imports the public KTU structure idempotently, with no invented assignments or
+  biometric data. Programme type/standard duration and the published lecturer designations are stored; unknown
+  designations remain blank and visibly unverified.
+- Academic administrators can export students to CSV and import them from CSV. Imports validate every row first,
+  refuse duplicate index numbers/phones, check programme/level/class names, and write nothing if any row fails.
+- Login now has a show/hide password control and a busy state; the interface adds a responsive dashboard hero,
+  educational photographs, an attendance-assistant note and a global footer.
+- 301 tests on MySQL (new academic profile, search-chip, CSV, overlap and UI checks). **Schema is at migration
+  0003; the live database still needs `python scripts/db_upgrade.py` and `python scripts/seed_academics.py`
+  because that command asks for the local MySQL admin password.** Migration 0002 was already applied and seeded
+  on 7 Dec 2026: 24 application tables, 1 faculty, 1 department, 13 programmes, 4 levels, 2 semesters,
+  17 lecturer profiles and 11 unverified HND Computer Science offerings.
+
 ## Open items
 
 - [x] Give Claude push access to GitHub.
