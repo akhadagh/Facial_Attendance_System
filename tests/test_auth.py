@@ -61,6 +61,7 @@ def test_correct_login_goes_to_dashboard(client, lecturer):
     assert b"students-lecture.jpg" in dashboard
     assert b"Attendance assistant" in dashboard
     assert b"Image credits and licences" in dashboard
+    assert b'href="/admin/users/"' not in dashboard
     db.session.refresh(lecturer)
     assert lecturer.last_login_at is not None
     assert "login.success" in actions()
@@ -215,6 +216,9 @@ def test_lecturer_is_refused_admin_routes(app, client, lecturer, admin):
 
 def test_admin_can_open_admin_pages(client, admin):
     login(client, "admin@ktu.edu.gh")
+    dashboard = client.get("/dashboard").data
+    assert b'href="/admin/users/"' in dashboard
+    assert b"Add staff account" in dashboard
     assert client.get("/admin/users/").status_code == 200
     assert client.get("/admin/users/new").status_code == 200
     assert client.get(f"/admin/users/{admin.id}/password").status_code == 200

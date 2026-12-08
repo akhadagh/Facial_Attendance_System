@@ -4,11 +4,17 @@
   <div class="page-head">
     <div>
       <h1 class="page-title">Users</h1>
-      <p class="page-subtitle">Admin accounts for the attendance system.</p>
+      <p class="page-subtitle">Staff and administrator accounts.</p>
     </div>
     <div class="page-actions">
       <a href="{{ url_for('users.create_user') }}" class="btn btn-primary btn-sm">Add user</a>
     </div>
+  </div>
+
+  <div class="alert alert-info">
+    <strong>Giving a lecturer access:</strong> add a user with the Lecturer role here, then link that account under
+    <a href="{{ url_for('academics.lecturers') }}">Academic setup → Lecturer profiles</a>. Assign their course under
+    <a href="{{ url_for('academics.offerings') }}">Course offerings</a>.
   </div>
 
   <div class="table-wrap">

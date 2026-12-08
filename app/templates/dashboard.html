@@ -143,6 +143,11 @@
         <div class="stat-label">Register student</div>
         <p class="stat-desc muted small">Add a new student to the system.</p>
       </a>
+      <a class="stat-card" href="{{ url_for('users.create_user') }}">
+        <div style="font-size:28px;margin-bottom:var(--space-sm);">{{ icon('user-plus', 28) }}</div>
+        <div class="stat-label">Add staff account</div>
+        <p class="stat-desc muted small">Create a lecturer login and share the password.</p>
+      </a>
       {% endif %}
       <a class="stat-card" href="{{ url_for('sessions.list_sessions') }}">
         <div style="font-size:28px;margin-bottom:var(--space-sm);">{{ icon('clipboard-list', 28) }}</div>

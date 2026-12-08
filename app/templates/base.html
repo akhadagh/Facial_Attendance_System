@@ -59,6 +59,10 @@
           <span class="nav-card-icon">{{ icon('users', 20) }}</span>
           Students
         </a>
+        <a class="nav-card {% if request.endpoint and request.endpoint.startswith('users.') %}active{% endif %}" href="{{ url_for('users.list_users') }}">
+          <span class="nav-card-icon">{{ icon('user-plus', 20) }}</span>
+          Users
+        </a>
         {% endif %}
         <a class="nav-card {% if request.endpoint == 'academics.search' %}active{% endif %}" href="{{ url_for('academics.search') }}">
           <span class="nav-card-icon">{{ icon('book-open', 20) }}</span>
