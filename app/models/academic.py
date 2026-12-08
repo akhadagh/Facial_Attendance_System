@@ -174,8 +174,8 @@ class LecturerProfile(CreatedAtMixin, db.Model):
     """A staff member from the departmental directory.
 
     `user_id` is optional: a profile may exist from the published staff list before an
-    administrator creates a login account and links it. Emails, phones and staff numbers
-    are deliberately not stored here.
+    administrator creates a login account and links it. Contact details and staff numbers
+    are stored only when the published source provides them; they are never invented.
     """
 
     __tablename__ = "lecturer_profiles"
