@@ -96,16 +96,43 @@ def create_app(env_name: str | None = None) -> Flask:
     def not_found(_error):
         return render_template("error.html", code=404, message="This page does not exist."), 404
 
+    if not app.testing:
+        import time
+
+        from . import schema
+
+        @app.before_request
+        def refuse_if_database_is_behind():
+            from flask import request
+
+            if request.endpoint in ("static", "main.health"):
+                return None
+            cache = app.extensions.setdefault("schema_check", {"at": -1e9, "ok": True})
+            if time.monotonic() - cache["at"] > 30:  # no restart needed after the upgrade
+                try:
+                    cache["ok"] = schema.is_current()
+                except Exception:  # database down is reported by /health
+                    cache["ok"] = True
+                cache["at"] = time.monotonic()
+            if not cache["ok"]:
+                return render_template("error.html", code=503,
+                                       message="The database is older than the program. "
+                                               "Stop the app and run:  python scripts/db_upgrade.py"), 503
+
     @app.after_request
     def security_headers(response):
+        from flask_login import current_user
+
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "same-origin")
         response.headers.setdefault(
             "Content-Security-Policy",
             "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-            "frame-ancestors 'none'",
+            "base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'",
         )
+        if current_user.is_authenticated and response.mimetype == "text/html":
+            response.headers.setdefault("Cache-Control", "no-store")
         return response
 
     app.logger.info("App started in %s mode", env_name or os.environ.get("APP_ENV", "development"))

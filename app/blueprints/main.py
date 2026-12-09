@@ -86,12 +86,17 @@ def credits():
 @bp.get("/health")
 def health():
     """Report whether the app can reach its database. Used by the setup checks. Public, shows no data."""
+    from .. import schema
+
     try:
         db.session.execute(text("SELECT 1"))
         database = "ok"
-        status = 200
+        current = schema.is_current()
+        schema_state = "current" if current else "behind"
+        status = 200 if current else 503
     except Exception:  # noqa: BLE001 - any failure means "not reachable"
         current_app.logger.exception("Health check: database not reachable")
         database = "unreachable"
+        schema_state = "unknown"
         status = 503
-    return jsonify(app="ok", database=database), status
+    return jsonify(app="ok", database=database, schema=schema_state), status
