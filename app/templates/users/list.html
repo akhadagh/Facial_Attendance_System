@@ -1,13 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Users · KTU Attendance{% endblock %}
+{% block title %}Users · KTU Attend{% endblock %}
 {% block content %}
   <div class="page-head">
-    <h1>Users</h1>
-    <a class="button" href="{{ url_for('users.create_user') }}">Add user</a>
+    <div>
+      <h1 class="page-title">Users</h1>
+      <p class="page-subtitle">Staff and administrator accounts.</p>
+    </div>
+    <div class="page-actions">
+      <a href="{{ url_for('users.create_user') }}" class="btn btn-primary btn-sm">Add user</a>
+    </div>
   </div>
+
+  <div class="alert alert-info">
+    <strong>Giving a lecturer access:</strong> add a user with the Lecturer role here, then link that account under
+    <a href="{{ url_for('academics.lecturers') }}">Academic setup → Lecturer profiles</a>. Assign their course under
+    <a href="{{ url_for('academics.offerings') }}">Course offerings</a>.
+  </div>
+
   <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last login</th><th></th></tr></thead>
+    <thead><tr><th>Name</th><th>Email</th><th style="width:100px;">Role</th><th style="width:100px;">Status</th><th style="width:140px;">Last login</th><th style="width:140px;">Action</th></tr></thead>
     <tbody>
     {% for user in users %}
       <tr>
@@ -15,21 +27,22 @@
         <td>{{ user.email }}</td>
         <td>{{ user.role.value|capitalize }}</td>
         <td>
-          {% if not user.is_active %}<span class="chip chip-absent">Inactive</span>
-          {% elif user.locked_until and user.locked_until > now %}<span class="chip chip-late">Locked</span>
-          {% else %}<span class="chip chip-present">Active</span>{% endif %}
+          {% if not user.is_active %}<span class="badge badge-absent">Inactive</span>
+          {% elif user.locked_until and user.locked_until > now %}<span class="badge badge-review">Locked</span>
+          {% else %}<span class="badge badge-present">Active</span>{% endif %}
         </td>
         <td>{{ user.last_login_at.strftime('%d %b %Y %H:%M') if user.last_login_at else 'Never' }}</td>
-        <td><div class="actions">
-          <a href="{{ url_for('users.reset_password', user_id=user.id) }}">Reset password</a>
-          {% if user.id != current_user.id %}
-          <form method="post" action="{{ url_for('users.toggle_active', user_id=user.id) }}" class="inline"
-                data-confirm="{{ ('Deactivate ' if user.is_active else 'Activate ') ~ user.full_name ~ '?' }}">
-            {{ confirm_form.hidden_tag() }}
-            <button type="submit" class="link-button {{ 'danger' if user.is_active }}">{{ 'Deactivate' if user.is_active else 'Activate' }}</button>
-          </form>
-          {% endif %}
-        </div></td>
+        <td>
+          <div class="actions" style="gap:var(--space-sm);">
+            <a href="{{ url_for('users.reset_password', user_id=user.id) }}" class="btn-link btn-sm">Reset password</a>
+            {% if user.id != current_user.id %}
+            <form method="post" action="{{ url_for('users.toggle_active', user_id=user.id) }}" class="inline" style="margin:0;" data-confirm="{{ ('Deactivate ' if user.is_active else 'Activate ') ~ user.full_name ~ '?' }}">
+              {{ confirm_form.hidden_tag() }}
+              <button type="submit" class="btn btn-{{ 'danger' if user.is_active else 'outline' }} btn-sm">{{ 'Deactivate' if user.is_active else 'Activate' }}</button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
       </tr>
     {% endfor %}
     </tbody>

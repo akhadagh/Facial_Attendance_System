@@ -1,7 +1,73 @@
-{% macro field(f, autocomplete=None) %}
-  <div class="field">
-    {{ f.label }}
-    {{ f(autocomplete=autocomplete, **({'aria-invalid': 'true'} if f.errors else {})) }}
-    {% for error in f.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-  </div>
+{% macro field(f, autocomplete=False, help=None) %}
+  {% set required = f.flags.required %}
+  {% set input_class = 'form-control' %}
+  {% if f.type == 'SelectField' %}{% set input_class = input_class ~ ' form-select' %}{% endif %}
+  {% if f.type == 'FileField' %}{% set input_class = input_class ~ ' file-control' %}{% endif %}
+  {% set help_id = f.id ~ '-help' if help else none %}
+  {% set error_ids = [] %}
+  {% for error in f.errors %}{% set _ = error_ids.append(f.id ~ '-error-' ~ loop.index) %}{% endfor %}
+  {% set described_by = (([help_id] if help_id else []) + error_ids)|join(' ') %}
+
+  {% if f.type == 'BooleanField' %}
+    <div class="field field-checkbox field-wide{% if f.errors %} field-invalid{% endif %}">
+      <label class="checkbox-field" for="{{ f.id }}">
+        {% if f.errors and described_by %}
+          {{ f(class="checkbox-input", **{'aria-invalid': 'true', 'aria-describedby': described_by}) }}
+        {% elif f.errors %}
+          {{ f(class="checkbox-input", **{'aria-invalid': 'true'}) }}
+        {% elif described_by %}
+          {{ f(class="checkbox-input", **{'aria-describedby': described_by}) }}
+        {% else %}
+          {{ f(class="checkbox-input") }}
+        {% endif %}
+        <span class="checkbox-copy">
+          <span class="checkbox-label">{{ f.label.text }}{% if required %} <span class="required-mark" aria-hidden="true">*</span>{% endif %}</span>
+          {% if help %}<span class="field-help" id="{{ help_id }}">{{ help }}</span>{% endif %}
+        </span>
+      </label>
+      {% for error in f.errors %}<p class="field-error" id="{{ f.id }}-error-{{ loop.index }}">{{ error }}</p>{% endfor %}
+    </div>
+  {% else %}
+    <div class="field{% if f.type in ('TextAreaField', 'FileField') %} field-wide{% endif %}{% if f.errors %} field-invalid{% endif %}">
+      <label class="field-label" for="{{ f.id }}">
+        {{ f.label.text }}
+        {% if required %}<span class="required-mark" aria-hidden="true">*</span><span class="sr-only">(required)</span>{% endif %}
+      </label>
+      {% if f.type == 'PasswordField' %}
+        <div class="password-input">
+          {% if f.errors and described_by %}
+            {{ f(class=input_class, autocomplete=autocomplete, **{'aria-invalid': 'true', 'aria-describedby': described_by}) }}
+          {% elif f.errors %}
+            {{ f(class=input_class, autocomplete=autocomplete, **{'aria-invalid': 'true'}) }}
+          {% elif described_by %}
+            {{ f(class=input_class, autocomplete=autocomplete, **{'aria-describedby': described_by}) }}
+          {% else %}
+            {{ f(class=input_class, autocomplete=autocomplete) }}
+          {% endif %}
+          <button type="button" class="password-toggle" data-password-toggle="{{ f.id }}"
+                  aria-label="Show password">Show</button>
+        </div>
+      {% elif f.type == 'TextAreaField' %}
+        {% if f.errors and described_by %}
+          {{ f(class=input_class, rows=f.rows or 5, **{'aria-invalid': 'true', 'aria-describedby': described_by}) }}
+        {% elif f.errors %}
+          {{ f(class=input_class, rows=f.rows or 5, **{'aria-invalid': 'true'}) }}
+        {% elif described_by %}
+          {{ f(class=input_class, rows=f.rows or 5, **{'aria-describedby': described_by}) }}
+        {% else %}
+          {{ f(class=input_class, rows=f.rows or 5) }}
+        {% endif %}
+      {% elif f.errors and described_by %}
+        {{ f(class=input_class, autocomplete=autocomplete, **{'aria-invalid': 'true', 'aria-describedby': described_by}) }}
+      {% elif f.errors %}
+        {{ f(class=input_class, autocomplete=autocomplete, **{'aria-invalid': 'true'}) }}
+      {% elif described_by %}
+        {{ f(class=input_class, autocomplete=autocomplete, **{'aria-describedby': described_by}) }}
+      {% else %}
+        {{ f(class=input_class, autocomplete=autocomplete) }}
+      {% endif %}
+      {% if help %}<p class="field-help" id="{{ help_id }}">{{ help }}</p>{% endif %}
+      {% for error in f.errors %}<p class="field-error" id="{{ f.id }}-error-{{ loop.index }}">{{ error }}</p>{% endfor %}
+    </div>
+  {% endif %}
 {% endmacro %}

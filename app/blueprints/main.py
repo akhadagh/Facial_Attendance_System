@@ -9,8 +9,8 @@ from ..extensions import db
 from ..notify import outbox
 from datetime import timedelta
 
-from ..models import (ClassSession, Consent, ConsentStatus, Course, Role, SessionStatus, Student, StudentStatus,
-                      utcnow)
+from ..models import (AttendanceRecord, AttendanceStatus, ClassSession, Consent, ConsentStatus, Course, Role,
+                      SessionStatus, Student, StudentStatus, utcnow)
 from ..services.students import model_needs_retraining
 
 bp = Blueprint("main", __name__)
@@ -49,18 +49,54 @@ def dashboard():
         stats["without_consent"] = stats["students"] - with_consent
         stats["retrain"] = model_needs_retraining()
     stats["message_problems"] = outbox.needs_attention(current_user)
-    return render_template("dashboard.html", stats=stats)
+
+    # Recent attendance activity for the dashboard, scoped to a lecturer's own sessions.
+    recent_query = (
+        db.select(AttendanceRecord, Student, ClassSession)
+        .join(Student, AttendanceRecord.student_id == Student.id)
+        .join(ClassSession, AttendanceRecord.session_id == ClassSession.id)
+    )
+    if current_user.role == Role.LECTURER:
+        recent_query = recent_query.where(ClassSession.lecturer_id == current_user.id)
+    recent = db.session.execute(recent_query.order_by(AttendanceRecord.id.desc()).limit(5)).all()
+    stats["recent_students"] = [
+        {
+            "id": st.id,
+            "full_name": st.full_name,
+            "index_number": st.index_number,
+            "session_id": session.id,
+            "status": (record.final_status
+                       if record.final_status != AttendanceStatus.PENDING
+                       else record.computed_status).value,
+        }
+        for record, st, session in recent
+    ]
+
+    hour = utcnow().hour
+    greeting = "Good morning" if hour < 12 else ("Good afternoon" if hour < 17 else "Good evening")
+    return render_template("dashboard.html", stats=stats, greeting=greeting)
+
+
+@bp.get("/credits")
+def credits():
+    """Public attribution for the educational photographs used in the interface."""
+    return render_template("credits.html")
 
 
 @bp.get("/health")
 def health():
     """Report whether the app can reach its database. Used by the setup checks. Public, shows no data."""
+    from .. import schema
+
     try:
         db.session.execute(text("SELECT 1"))
         database = "ok"
-        status = 200
+        current = schema.is_current()
+        schema_state = "current" if current else "behind"
+        status = 200 if current else 503
     except Exception:  # noqa: BLE001 - any failure means "not reachable"
         current_app.logger.exception("Health check: database not reachable")
         database = "unreachable"
+        schema_state = "unknown"
         status = 503
-    return jsonify(app="ok", database=database), status
+    return jsonify(app="ok", database=database, schema=schema_state), status

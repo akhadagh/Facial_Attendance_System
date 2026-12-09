@@ -1,28 +1,52 @@
 {% extends "base.html" %}
-{% block title %}Courses · KTU Attendance{% endblock %}
+{% from "_icon.html" import icon %}
+{% block title %}{{ 'Courses' if current_user.is_admin else 'Your courses' }} · KTU Attend{% endblock %}
 {% block content %}
   <div class="page-head">
-    <h1>{{ 'Courses' if current_user.is_admin else 'Your courses' }}</h1>
-    {% if current_user.is_admin %}<a class="button" href="{{ url_for('courses.create_course') }}">Add course</a>{% endif %}
+    <div>
+      <h1 class="page-title">{{ 'Courses' if current_user.is_admin else 'Your courses' }}</h1>
+      <p class="page-subtitle">Manage the courses taught in this attendance system.</p>
+    </div>
+    {% if current_user.is_admin %}
+    <div class="page-actions">
+      <a href="{{ url_for('courses.create_course') }}" class="btn btn-primary btn-sm">Add course</a>
+    </div>
+    {% endif %}
   </div>
+
   {% if courses %}
   <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>Code</th><th>Title</th>{% if current_user.is_admin %}<th>Lecturer</th>{% endif %}<th>Students</th><th>Status</th></tr></thead>
+    <thead><tr><th>Code</th><th>Title</th>{% if current_user.is_admin %}<th style="width:160px;">Lecturer</th>{% endif %}<th style="width:90px;">Students</th><th style="width:110px;">Status</th><th style="width:120px;">Action</th></tr></thead>
     <tbody>
     {% for course in courses %}
       <tr>
-        <td><a href="{{ url_for('courses.view_course', course_id=course.id) }}">{{ course.code }}</a></td>
+        <td><a href="{{ url_for('courses.view_course', course_id=course.id) }}" style="font-weight:600;color:var(--ktu-blue);">{{ course.code }}</a></td>
         <td>{{ course.title }}</td>
-        {% if current_user.is_admin %}<td>{{ course.lecturer.full_name }}</td>{% endif %}
+        {% if current_user.is_admin %}<td>{{ course.lecturer.full_name if course.lecturer else 'Not assigned' }}</td>{% endif %}
         <td>{{ counts.get(course.id, 0) }}</td>
-        <td>{% if course.is_active %}<span class="chip chip-present">Active</span>{% else %}<span class="chip chip-absent">Inactive</span>{% endif %}</td>
+        <td><span class="badge badge-{{ 'present' if course.is_active else 'absent' }}">{{ 'Active' if course.is_active else 'Inactive' }}</span></td>
+        <td>
+          <a href="{{ url_for('courses.view_course', course_id=course.id) }}" class="btn-link btn-sm">View</a>
+        </td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
   {% else %}
-    <section class="card"><p class="muted">{{ 'No courses yet. Click Add course to create the first one.' if current_user.is_admin else 'No courses are assigned to you yet. An administrator will assign them.' }}</p></section>
+  <section class="card"><div class="empty-state">
+    <div class="empty-icon">{{ icon('book-open', 48) }}</div>
+    <p style="margin:0 0 var(--space-sm);font-weight:600;">
+      {{ 'No courses yet.' if current_user.is_admin else 'No courses are assigned to you yet.' }}
+    </p>
+    <p class="muted" style="margin:0;">
+      {{ 'Click Add course to create the first one.' if current_user.is_admin else 'An administrator will assign them.' }}
+    </p>
+  </div></section>
   {% endif %}
+
+  <div style="text-align:center;color:var(--color-text-secondary);font-size:var(--font-size-sm);padding:var(--space-lg) 0;">
+    KTU Attend · Koforidua Technical University
+  </div>
 {% endblock %}

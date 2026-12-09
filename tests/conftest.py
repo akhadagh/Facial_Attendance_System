@@ -58,6 +58,8 @@ def app():
             _build_mysql_schema(app)
         else:
             db.create_all()
+            from flask_migrate import stamp
+            stamp()  # /health compares the database revision with the code's newest migration
         yield app
         db.session.rollback()
         if USING_MYSQL:

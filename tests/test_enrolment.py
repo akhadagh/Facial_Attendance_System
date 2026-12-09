@@ -353,3 +353,32 @@ def test_model_page_and_training_through_the_page(app, client, admin):
     add_images(b, admin, 3, seed=20)
     r = client.post("/admin/model/train", follow_redirects=True)
     assert b"Model version 1 trained on 2 students and 6 images" in r.data
+
+
+def test_capture_uses_eval_face_size_for_validation_and_enrolment_size_for_training(app, admin, monkeypatch):
+    app.config["ENROLMENT_MIN_FACE_PX"], app.config["EVAL_MIN_FACE_PX"] = 120, 70
+    settings_seen = []
+
+    class FakeJob:
+        def __init__(self, detect, on_accept, target, settings=None):
+            settings_seen.append(settings)
+
+    class FakeWorker:
+        def start(self, job, info, wrap=None):
+            pass
+
+    monkeypatch.setattr(enrolment, "EnrolmentCapture", FakeJob)
+    monkeypatch.setattr(enrolment, "get_worker", lambda app: FakeWorker())
+    s = student(admin)
+    enrolment.start_capture(s, actor=admin, split=SampleSplit.VALIDATION)
+    enrolment.start_capture(s, actor=admin, split=SampleSplit.TRAIN)
+    assert [x.min_face_px for x in settings_seen] == [70, 120]
+
+
+def test_eval_size_accepts_a_90px_face_but_enrolment_rejects_it():
+    from app.vision import quality
+    image = np.full((480, 640), 128, np.uint8)
+    image[100:190, 200:290] = texture(4, 90)
+    face = [Box(200, 100, 90, 90)]
+    assert quality.check(image, face, QualitySettings(min_face_px=70)).ok
+    assert quality.check(image, face, QualitySettings(min_face_px=120)).code == "too_small"

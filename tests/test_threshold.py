@@ -31,7 +31,7 @@ def data(app):
     return dict(admin=admin, a=a, b=b, model=model)
 
 
-def add_validation(data, impostors=2):
+def add_validation(data, impostors=5):
     admin = data["admin"]
     add_images(data["a"], admin, 3, seed=10, split=SampleSplit.VALIDATION, batch="20261203-1")
     add_images(data["b"], admin, 3, seed=20, split=SampleSplit.VALIDATION, batch="20261203-1")
@@ -52,7 +52,7 @@ def test_no_validation_data_gives_clear_problems_and_no_suggestion(data):
     result = calibration.calibrate()
     assert result.trials == [] and result.suggestion is None
     assert any("no Validation images" in p for p in result.problems)
-    assert any("at least 2 people" in p for p in result.problems)
+    assert any("at least 5 people" in p and "10 or more is better" in p for p in result.problems)
 
 
 def test_one_stranger_is_not_enough_to_suggest(data):
@@ -65,7 +65,7 @@ def test_one_stranger_is_not_enough_to_suggest(data):
 def test_suggestion_accepts_enrolled_and_rejects_strangers(data):
     add_validation(data)
     result = calibration.calibrate()
-    assert (result.genuine, result.genuine_people, result.impostor, result.impostor_people) == (6, 2, 6, 2)
+    assert (result.genuine, result.genuine_people, result.impostor, result.impostor_people) == (6, 2, 15, 5)
     s = result.suggestion
     assert s is not None and s.recall == 1.0 and s.far == 0.0 and s.misid_rate == 0.0
     genuine = max(t.distance for t in result.trials if t.true_person)
@@ -78,7 +78,7 @@ def test_training_images_and_withdrawn_students_are_not_used(data):
     from app.services import students as student_service
     student_service.withdraw_consent(strangers[0], actor=data["admin"])
     result = calibration.calibrate()
-    assert result.impostor_people == 1 and result.genuine == 6  # train images never counted
+    assert result.impostor_people == 4 and result.genuine == 6  # train images never counted
 
 
 def test_suggestion_keeps_a_margin_between_safe_and_unsafe():
@@ -95,7 +95,7 @@ def test_saving_threshold_is_audited_and_used_by_sessions(app, data, monkeypatch
     calibration.save_threshold(model, 72.34, actor=admin, calibration=calibration.calibrate())
     assert model.threshold == 72.34
     log = db.session.scalar(db.select(AuditLog).filter_by(action="model.threshold_set"))
-    assert log.details["new"] == 72.34 and log.details["impostor_people"] == 2
+    assert log.details["new"] == 72.34 and log.details["impostor_people"] == 5
     assert calibration.effective_threshold(model) == (72.34, "model version 1")
 
     lecturer = make_user("lecturer@ktu.edu.gh", Role.LECTURER)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (JSON, Boolean, CheckConstraint, DateTime, Float, ForeignKey, Index, Integer,
                         String, UniqueConstraint)
@@ -11,12 +12,16 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from ..extensions import db
 from .base import (AttendanceStatus, CreatedAtMixin, RoundState, SessionStatus, StatusSource, enum_column)
 
+if TYPE_CHECKING:
+    from .academic import Classroom, CourseOffering
+
 
 class ClassSession(CreatedAtMixin, db.Model):
     __tablename__ = "class_sessions"
     __table_args__ = (
         CheckConstraint("scheduled_end > scheduled_start", name="ck_session_end_after_start"),
         Index("ix_sessions_course_start", "course_id", "scheduled_start"),
+        Index("ix_sessions_offering", "offering_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -32,8 +37,12 @@ class ClassSession(CreatedAtMixin, db.Model):
         enum_column(SessionStatus), default=SessionStatus.SCHEDULED, nullable=False
     )
     model_id: Mapped[int | None] = mapped_column(ForeignKey("recognition_models.id", ondelete="RESTRICT"))
+    offering_id: Mapped[int | None] = mapped_column(ForeignKey("course_offerings.id", ondelete="SET NULL"))
+    classroom_id: Mapped[int | None] = mapped_column(ForeignKey("classrooms.id", ondelete="SET NULL"))
     rules: Mapped[dict | None] = mapped_column(JSON)  # snapshot of the attendance rules used
 
+    offering: Mapped[CourseOffering | None] = relationship()
+    classroom: Mapped[Classroom | None] = relationship()
     rounds: Mapped[list["VerificationRound"]] = relationship(back_populates="session", order_by="VerificationRound.round_no")
     records: Mapped[list["AttendanceRecord"]] = relationship(back_populates="session")
 

@@ -2,8 +2,10 @@
 
 ## Lecturer
 
-1. **Log in** at `http://127.0.0.1:5000` with the account the admin gave you. Change your password under Password.
-2. **Sessions → New session**: choose your course, date, start and end time.
+1. **Log in** at `http://127.0.0.1:5000` with the account the admin gave you. Use **Show** to check the password,
+   then change it under Password.
+2. **My courses**: open a course assigned to you and press **Set up session**, or use **Sessions → New session**.
+   The course, programme, level and classroom are filled in from the offering.
 3. On the session page, **Start session** (up to 10 minutes before the start). The camera turns on and the live view
    shows who has been seen. Students arriving more than 10 minutes after the start are marked LATE; more than
    30 minutes late goes to review.
@@ -16,8 +18,13 @@
 ## Admin
 
 - **Users**: create lecturer and admin accounts, deactivate them, reset passwords.
-- **Courses**: create courses, assign the lecturer, enrol students by index number.
-- **Students**: register, edit, record or withdraw consent (withdrawal deletes the face images).
+- **Academic setup**: faculties, departments, programmes, levels, academic years and semesters, class groups,
+  classrooms, lecturer profiles and course offerings. Imported rows stay marked **Needs check** until confirmed.
+- **Courses**: create courses, assign the lecturer, enrol students by index number. Courses and students can also
+  be linked to a programme, level and class group.
+- **Students**: register, edit, import a UTF-8 CSV (all rows are checked before any are saved), export the
+  register as CSV, record or withdraw consent (withdrawal deletes the face images). The student CSV is
+  admin-only, audited, and includes the phone number needed for re-import; attendance reports never include phones.
 - **Capture** (from a student's page): choose Enrolment, Validation or Test, then follow the on-screen prompts.
 - **Model**: train a new version, choose its threshold from Validation images, switch versions.
 - **Sessions**: everything a lecturer can do, for every course, plus **Reopen** a finalised session with a reason.

@@ -250,6 +250,13 @@ def test_create_session_checks(setup):
                                actor=other)
 
 
+def test_create_session_refuses_an_overlapping_course_session(setup):
+    now = utcnow()
+    with pytest.raises(ServiceError, match="already overlaps"):
+        service.create_session(setup["course"], scheduled_start=now, scheduled_end=now + timedelta(minutes=30),
+                               title="Clash", actor=setup["lecturer"])
+
+
 def test_start_creates_one_pending_row_per_student_and_snapshots_rules(setup):
     s = setup["session"]
     service.start_session(s, actor=setup["lecturer"])
@@ -259,6 +266,52 @@ def test_start_creates_one_pending_row_per_student_and_snapshots_rules(setup):
     assert setup["launched"] == [s.id]
     with pytest.raises(ServiceError, match="already been started"):
         service.start_session(s, actor=setup["lecturer"])
+
+
+def test_start_refuses_when_the_active_model_contains_a_withdrawn_student(setup):
+    s = setup["session"]
+    student_service.withdraw_consent(setup["a"], actor=setup["admin"])
+    with pytest.raises(ServiceError, match="withdrawn consent or been deactivated"):
+        service.start_session(s, actor=setup["lecturer"])
+    assert s.status == SessionStatus.SCHEDULED
+
+
+def test_withdrawn_student_is_reviewed_after_retraining(setup, app):
+    s, a, admin, lecturer = setup["session"], setup["a"], setup["admin"], setup["lecturer"]
+    student_service.withdraw_consent(a, actor=admin)
+    d = student(admin, 3)
+    add_images(d, admin, 3, seed=30)
+    from app.services import training
+    training.train_and_activate(actor=admin)
+    service.start_session(s, actor=lecturer)
+    service.end_session(s, actor=lecturer)
+    record = next(r for r in s.records if r.student_id == a.id)
+    assert record.final_status == AttendanceStatus.REVIEW
+    assert "Consent withdrawn" in record.review_reason
+
+
+def test_engine_roster_excludes_a_student_without_consent(setup, monkeypatch):
+    from app.services import training
+    monkeypatch.undo()  # setup replaced launch_engine with a recording stub
+    s = setup["session"]
+    s.status, s.model_id, s.rules = SessionStatus.RUNNING, training.active_model().id, Rules(threshold=70.0).as_dict()
+    db.session.commit()
+    captured = {}
+
+    class CaptureEngine:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+    class FakeWorker:
+        def start(self, engine, info, wrap=None):
+            captured["started"] = True
+
+    monkeypatch.setattr(service, "SessionEngine", CaptureEngine)
+    monkeypatch.setattr(service.LBPHRecogniser, "load", staticmethod(lambda path: object()))
+    monkeypatch.setattr(service, "get_worker", lambda app: FakeWorker())
+    service.launch_engine(s, actor=setup["lecturer"])
+    assert captured["started"] is True
+    assert captured["roster"] == {str(setup["a"].id), str(setup["b"].id)}
 
 
 def test_start_is_refused_without_threshold_or_too_early(app, setup):
@@ -400,3 +453,15 @@ def test_review_and_finalise_through_the_pages(client, setup):
     r = client.post(f"/sessions/{s.id}/finalise", follow_redirects=True)
     assert b"Attendance finalised. 4 messages queued." in r.data
     assert client.post(f"/sessions/{s.id}/records/{rec.id}", data={"status": "bogus"}).status_code == 302
+
+
+def test_sms_text_is_ascii_and_fits_one_message_for_ghanaian_names():
+    from types import SimpleNamespace
+    course = SimpleNamespace(code="CSC 401")
+    session = SimpleNamespace(scheduled_start=T0)
+    record = SimpleNamespace(final_status=P.LATE, minutes_late=7)
+    student = SimpleNamespace(full_name="Kofi Ɛmmanuel Ɔwusu", index_number="B0100001")
+    text = service._sms_text(course, session, record, student)
+    assert text.isascii()
+    assert len(text) <= 160
+    assert "Emmanuel Owusu" in text

@@ -1,8 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Error {{ code }} · KTU Attendance{% endblock %}
+{% from "_icon.html" import icon %}
+{% block title %}Error {{ code }} · KTU Attend{% endblock %}
 {% block content %}
-  <section class="card narrow">
-    <h1>{{ message }}</h1>
-    <p class="muted">Error {{ code }}. <a href="{{ url_for('main.index') }}">Go to the start page</a>.</p>
+  <section class="card" style="max-width:420px;margin:0 auto;text-align:center;">
+    <div style="font-size:48px;margin-bottom:var(--space);">{{ icon('triangle-alert', 48) if code == 403 else icon('circle-x', 48) if code == 404 else icon('circle-alert', 48) }}</div>
+    <h1 style="margin:0 0 var(--space-sm);color:var(--color-text);">{{ message }}</h1>
+    <p class="muted" style="margin:0;">Error {{ code }}.</p>
+    <p style="margin-top:var(--space-lg);"><a href="{{ url_for('main.index') }}" class="btn btn-primary">Go to the start page</a></p>
   </section>
 {% endblock %}

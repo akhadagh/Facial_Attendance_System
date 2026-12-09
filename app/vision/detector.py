@@ -77,3 +77,29 @@ class FaceDetector:
         )
         boxes = [Box(int(x), int(y), int(w), int(h)) for (x, y, w, h) in found]
         return sorted(boxes, key=lambda b: b.area, reverse=True)
+
+
+class ScaledDetector:
+    """Detect on a smaller copy of large frames (faster) and return boxes in full-size coordinates."""
+
+    def __init__(self, detector: "FaceDetector", max_width: int = 0) -> None:
+        self.detector, self.max_width = detector, max_width
+        self._full_min = detector.min_size
+
+    def detect(self, gray):
+        if not self.max_width or gray.shape[1] <= self.max_width:
+            self.detector.min_size = self._full_min
+            return self.detector.detect(gray)
+        scale = gray.shape[1] / self.max_width
+        small = cv2.resize(gray, (self.max_width, round(gray.shape[0] / scale)),
+                           interpolation=cv2.INTER_AREA)
+        self.detector.min_size = tuple(max(20, round(v / scale)) for v in self._full_min)
+        return [Box(round(b.x * scale), round(b.y * scale), round(b.w * scale), round(b.h * scale))
+                for b in self.detector.detect(small)]
+
+
+def detector_from_config(config) -> ScaledDetector:
+    px = config["DETECT_MIN_FACE_PX"]
+    return ScaledDetector(FaceDetector(scale_factor=config["DETECT_SCALE_FACTOR"],
+                                       min_neighbors=config["DETECT_MIN_NEIGHBORS"], min_size=(px, px)),
+                          max_width=config["DETECT_WIDTH"])

@@ -10,9 +10,9 @@ from flask_login import current_user
 from ..auth import role_required
 from ..auth.forms import ConfirmForm
 from ..extensions import db
-from ..models import (AttendanceRecord, AttendanceStatus, ClassSession, Course, Role, SessionStatus, Student,
-                      VerificationRound)
-from ..services import ServiceError, reports, sessions as service
+from ..models import (AttendanceRecord, AttendanceStatus, ClassSession, Course, CourseOffering, Role, SessionStatus,
+                      Student, VerificationRound)
+from ..services import ServiceError, academics as academic_service, reports, sessions as service
 from ..workers.camera_worker import get_worker
 from ..notify import outbox
 from ..workers.notify_worker import get_notify_worker
@@ -75,11 +75,19 @@ def export(session_id: int):
 @bp.route("/new", methods=["GET", "POST"])
 @role_required(Role.ADMIN, Role.LECTURER)
 def create_session():
-    courses = _courses_for_user()
+    offering = None
+    offering_id = request.values.get("offering_id", type=int)
+    if offering_id:
+        offering = db.session.get(CourseOffering, offering_id) or abort(404)
+        if not academic_service.can_manage_offering(current_user, offering):
+            abort(403)
+    courses = [offering.course] if offering is not None else _courses_for_user()
     form = ConfirmForm()
-    values = request.form if request.method == "POST" else {}
+    values = request.form if request.method == "POST" else (
+        {"course_id": offering.course_id} if offering is not None else {})
     if request.method == "POST" and form.validate_on_submit():
-        course = db.session.get(Course, request.form.get("course_id", type=int) or 0)
+        course = offering.course if offering is not None else db.session.get(
+            Course, request.form.get("course_id", type=int) or 0)
         try:
             if course is None or course not in courses:
                 raise ServiceError("Choose one of your courses.")
@@ -92,15 +100,19 @@ def create_session():
             flash(str(exc), "error")
         else:
             try:
-                session = service.create_session(course, scheduled_start=start, scheduled_end=end,
-                                                 title=request.form.get("title"), actor=current_user,
-                                                 ip=request.remote_addr)
+                session = service.create_session(
+                    course, scheduled_start=start, scheduled_end=end, title=request.form.get("title"),
+                    actor=current_user, offering=offering,
+                    classroom_id=offering.classroom_id if offering is not None else None,
+                    ip=request.remote_addr)
             except ServiceError as exc:
                 flash(str(exc), "error")
             else:
                 flash(f"Session for {course.code} created.", "success")
                 return redirect(url_for("sessions.view_session", session_id=session.id))
-    return render_template("sessions/new.html", courses=courses, form=form, values=values)
+    expected = academic_service.enrolled_count(offering) if offering is not None else None
+    return render_template("sessions/new.html", courses=courses, form=form, values=values, offering=offering,
+                           expected=expected)
 
 
 @bp.get("/<int:session_id>")

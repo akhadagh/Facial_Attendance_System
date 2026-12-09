@@ -27,6 +27,22 @@ Covers FR3 (students), FR4 (consent) and the course and enrolment parts of FR12.
 - **Enrolment:** paste index numbers (one per line) on the course page, or pick a course on the student page.
   Each problem (unknown number, inactive student, already enrolled) is listed, and the valid ones still go in.
 
+## Academic structure and courses
+
+The structured academic records are managed under **Academic setup** (admins) and **My courses** (lecturers).
+A course can still carry the old free-text `programme` and `level`, but it can now also point at a programme and
+level record. A student can point at a programme, level and class group. These links are optional, so existing
+records keep working without a migration of their data.
+
+Course offerings add the term, class group, classroom and lecturer assignment. Search accepts any combination of
+faculty, department, programme, level, academic year, semester, course, lecturer and class, plus a keyword. Options
+narrow as a parent filter changes, and a stale child selection is dropped rather than hiding every result. Imported
+rows stay visibly marked **Needs check** until an administrator confirms them.
+
+A lecturer sees only offerings assigned through `lecturer_course_allocations` (or, for older records, a course
+whose `lecturer_id` is their account). Opening **Set up attendance** from an offering fills in the course and keeps
+the offering and classroom on the new session; existing session history is never rewritten.
+
 ## Consent (FR4)
 
 - Face capture (Stage 6) is blocked until consent is recorded on the student's page, with the version printed on
@@ -71,3 +87,14 @@ python run.py        # open http://127.0.0.1:5000
 3. On the course page, paste the index numbers to enrol them.
 4. On a student page, record consent (version 1.0), then withdraw it. Both appear in the history.
 5. Log in as the lecturer: you see only your course and its roster, and `/students/` is refused.
+
+
+## Student CSV import and export
+
+Administrators can download the student register as CSV and import new students from a UTF-8 CSV. Required
+columns are `index_number`, `full_name` and `phone_number`; optional columns are `email`, `programme`, `level`
+and `class_group`. Programme, level and class names must already exist in Academic setup.
+
+The import checks every row before writing. It refuses duplicate index numbers or phone numbers, missing
+required fields, invalid programme/level/class names, and reports the line number for each problem. If any row
+fails, no student is imported. The export never includes face images, embeddings or biometric templates.

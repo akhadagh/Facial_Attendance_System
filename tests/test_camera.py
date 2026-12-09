@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 import pytest
 
@@ -89,3 +91,35 @@ def test_opencv_has_haar_and_lbph():
     recogniser.train(images, np.array([1, 1, 2, 2]))
     label, distance = recogniser.predict(images[2])
     assert label == 2 and distance == pytest.approx(0.0)
+
+
+def test_open_camera_forces_tcp_for_rtsp_and_short_buffer(monkeypatch):
+    import cv2
+
+    from app.vision.camera import open_camera
+
+    class FakeCapture:
+        def __init__(self, source):
+            self.source, self.setting = source, None
+
+        def set(self, prop, value):
+            self.setting = (prop, value)
+            return True
+
+        def isOpened(self):  # noqa: N802
+            return True
+
+        def release(self):
+            pass
+
+    monkeypatch.setattr(cv2, "VideoCapture", FakeCapture)
+    previous = os.environ.pop("OPENCV_FFMPEG_CAPTURE_OPTIONS", None)
+    try:
+        capture = open_camera("rtsp://camera/stream")
+        assert os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] == "rtsp_transport;tcp"
+        assert capture.setting == (cv2.CAP_PROP_BUFFERSIZE, 1)
+    finally:
+        if previous is None:
+            os.environ.pop("OPENCV_FFMPEG_CAPTURE_OPTIONS", None)
+        else:
+            os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = previous

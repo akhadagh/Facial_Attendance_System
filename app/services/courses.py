@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .. import validation
 from ..extensions import db
-from ..models import Course, Enrolment, Role, Student, StudentStatus, User, audit
+from ..models import AcademicLevel, Course, Enrolment, Programme, Role, Student, StudentStatus, User, audit
 from . import ServiceError
 
 
@@ -30,7 +30,8 @@ def _clean_optional(value: str | None, limit: int) -> str | None:
 
 
 def save_course(*, actor: User, code: str, title: str, lecturer_id: int, programme: str | None = None,
-                level: str | None = None, course: Course | None = None, ip: str | None = None) -> Course:
+                level: str | None = None, programme_id: int | None = None, level_id: int | None = None,
+                course: Course | None = None, ip: str | None = None) -> Course:
     """Create a course (course=None) or update one. Raises ServiceError on bad input."""
     try:
         code = validation.course_code(code)
@@ -54,6 +55,18 @@ def save_course(*, actor: User, code: str, title: str, lecturer_id: int, program
     course.code, course.title, course.lecturer_id = code, title, lecturer.id
     course.programme = _clean_optional(programme, 120)
     course.level = _clean_optional(level, 20)
+    if programme_id:
+        if db.session.get(Programme, programme_id) is None:
+            raise ServiceError("Choose a valid programme.")
+        course.programme_id = programme_id
+    else:
+        course.programme_id = None
+    if level_id:
+        if db.session.get(AcademicLevel, level_id) is None:
+            raise ServiceError("Choose a valid level.")
+        course.level_id = level_id
+    else:
+        course.level_id = None
     db.session.flush()
     audit("course.created" if creating else "course.updated", user_id=actor.id, entity="course",
           entity_id=course.id, details={"code": code, "lecturer_id": lecturer.id}, ip_address=ip)

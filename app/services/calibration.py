@@ -11,7 +11,7 @@ How it works, in plain words:
 
 Enrolment (train) images are never used here, because the model has already seen them, and Test
 images are kept for the final report. The suggestion is only as good as the validation data, so
-the page asks for images from another day and at least 2 people who are not enrolled.
+the page asks for images from another day and at least 5 people who are not enrolled (10 or more is better).
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from ..vision.preprocess import normalise
 from ..vision.recogniser import LBPHRecogniser
 from . import ServiceError, face_store, training
 
-MIN_IMPOSTOR_PEOPLE = 2  # the plan asks for 2-3 people who are not enrolled
+MIN_IMPOSTOR_PEOPLE = 5  # at least 5 strangers; 10 or more is better
 TABLE_STEP = 5.0
 MAX_THRESHOLD = 500.0
 
@@ -62,8 +62,8 @@ class Calibration:
                        "Validation images (another day) for enrolled students.")
         if self.impostor_people < MIN_IMPOSTOR_PEOPLE:
             out.append(f"Validation images of at least {MIN_IMPOSTOR_PEOPLE} people who are NOT in the model are "
-                       f"needed (found {self.impostor_people}). Without them nobody can tell how easily a "
-                       "stranger would be accepted.")
+                       f"needed (10 or more is better; found {self.impostor_people}). Without them nobody can "
+                       "tell how easily a stranger would be accepted.")
         return out
 
 

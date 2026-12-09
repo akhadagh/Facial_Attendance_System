@@ -1,18 +1,26 @@
 {% extends "base.html" %}
-{% block title %}Recognition model · KTU Attendance{% endblock %}
+{% from "_icon.html" import icon %}
+{% block title %}Recognition model · KTU Attend{% endblock %}
 {% block content %}
-  <h1>Recognition model</h1>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Recognition model</h1>
+      <p class="page-subtitle">Train and manage the LBPH face recognition model.</p>
+    </div>
+  </div>
+
   {% if threshold is none %}
-    <div class="alert alert-warning" role="status">No recognition threshold is set yet. You can train a model now, but
-      sessions cannot start until a threshold is chosen from Validation images
-      {%- if models %} (<a href="{{ url_for('enrolment.threshold') }}">Choose threshold</a>){% endif %}.</div>
+    <div class="alert alert-warning">
+      No recognition threshold is set yet. You can train a model now, but sessions cannot start until a threshold is chosen from Validation images
+      {%- if models %} (<a href="{{ url_for('enrolment.threshold') }}">Choose threshold</a>){% endif %}.
+    </div>
   {% else %}
     <p>Sessions use threshold <strong>{{ '%.1f'|format(threshold) }}</strong>, from {{ threshold_source }}.
       <a href="{{ url_for('enrolment.threshold') }}">Check or change it</a></p>
   {% endif %}
 
   <section class="card">
-    <h2>Train a new version</h2>
+    <h2 class="card-title"><span class="card-icon">{{ icon('graduation-cap', 20) }}</span>Train a new version</h2>
     <p>Uses the enrolment images of every active student with consent and at least {{ minimum }} images.
       Validation and test images are never used for training.</p>
     <p><strong>{{ plan.included|length }}</strong> student{{ 's' if plan.included|length != 1 }} and <strong>{{ plan.image_count }}</strong> image{{ 's' if plan.image_count != 1 }} would be included.</p>
@@ -22,16 +30,16 @@
     {% endif %}
     <form method="post" action="{{ url_for('enrolment.train') }}" data-confirm="Train a new model and make it active?">
       {{ form.hidden_tag() }}
-      <button type="submit" class="button" {{ 'disabled' if plan.included|length < 2 }}>Train and activate</button>
+      <button type="submit" class="btn btn-primary" {{ 'disabled' if plan.included|length < 2 }}>Train and activate</button>
     </form>
     {% if plan.included|length < 2 %}<p class="muted small">At least 2 students are needed.</p>{% endif %}
   </section>
 
-  <h2>Versions</h2>
+  <h2 class="mt-4" style="font-size:var(--font-size-lg);">Versions</h2>
   {% if models %}
   <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>Version</th><th>Trained</th><th>Students</th><th>Images</th><th>Threshold</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th>Version</th><th>Trained</th><th style="width:90px;">Students</th><th style="width:90px;">Images</th><th style="width:100px;">Threshold</th><th style="width:100px;">Status</th><th style="width:100px;">Action</th></tr></thead>
     <tbody>
     {% for m in models %}
       <tr>
@@ -40,18 +48,18 @@
         <td>{{ m.student_count }}</td>
         <td>{{ m.sample_count }}</td>
         <td>{{ '%.1f'|format(m.threshold) if m.threshold is not none else 'Not set' }}</td>
-        <td>{% if m.is_active %}<span class="chip chip-present">Active</span>{% elif not file_exists(m) %}<span class="chip chip-absent">File deleted</span>{% else %}<span class="muted">Inactive</span>{% endif %}</td>
+        <td>{% if m.is_active %}<span class="badge badge-present">Active</span>{% elif not file_exists(m) %}<span class="badge badge-absent">File deleted</span>{% else %}<span class="muted">Inactive</span>{% endif %}</td>
         <td>{% if not m.is_active and file_exists(m) %}
           <form method="post" action="{{ url_for('enrolment.activate', model_id=m.id) }}" class="inline" data-confirm="Switch to model version {{ m.version }}?">
-            {{ form.hidden_tag() }}<button type="submit" class="link-button">Activate</button>
-          </form>{% endif %}</td>
+            {{ form.hidden_tag() }}<button type="submit" class="btn btn-outline btn-sm">Activate</button>
+          </form>{% else %}<span class="muted small">—</span>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
   {% else %}
-    <section class="card"><p class="muted">No model trained yet.</p></section>
+  <section class="card"><p class="muted">No model trained yet.</p></section>
   {% endif %}
   <script src="{{ url_for('static', filename='js/confirm.js') }}"></script>
 {% endblock %}

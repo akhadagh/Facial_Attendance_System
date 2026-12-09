@@ -10,8 +10,9 @@ from flask import current_app
 
 from ..extensions import db
 from ..models import FaceSample, SampleSplit, Student, StudentStatus, User, audit, utcnow
-from ..vision.detector import FaceDetector
+from ..vision.detector import FaceDetector, detector_from_config
 from ..vision.enrolment import EnrolmentCapture
+from ..vision.quality import QualitySettings
 from ..workers.camera_worker import CameraBusy, JobInfo, get_worker
 from . import ServiceError, face_store
 
@@ -73,12 +74,14 @@ def start_capture(student: Student, *, actor: User, split: SampleSplit = SampleS
     worker = get_worker(app)
     batch = new_batch_name(student)
     student_id, user_id = student.id, actor.id
-    detector = FaceDetector()
+    detector = detector_from_config(app.config)
 
     def on_accept(face, result):
         save_sample(student_id, batch, split, user_id, face, result)
 
-    job = EnrolmentCapture(detector.detect, on_accept, target=app.config["ENROLMENT_IMAGES"])
+    min_px = app.config["ENROLMENT_MIN_FACE_PX"] if split == SampleSplit.TRAIN else app.config["EVAL_MIN_FACE_PX"]
+    job = EnrolmentCapture(detector.detect, on_accept, target=app.config["ENROLMENT_IMAGES"],
+                           settings=QualitySettings(min_face_px=min_px))
 
     def in_app_context(run):
         with app.app_context():

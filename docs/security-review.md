@@ -9,7 +9,7 @@ with `python -m pytest`; "Manual" means a check bb does on the pilot laptop and 
 | --- | --- | --- |
 | Stolen or guessed passwords | scrypt hashes, 10+ characters, lockout after 5 failures for 15 min, logins audited | Test: `tests/test_auth.py` (lockout, hashing, inactive accounts) |
 | SQL injection | SQLAlchemy parameterised queries only, no string-built SQL | Test: `tests/test_finish.py::test_hostile_text_is_stored_safely_and_escaped` sends `' OR '1'='1` and `DROP TABLE` to every list page and form |
-| Cross-site scripting | Jinja autoescaping, no `|safe` on user data, Content-Security-Policy without inline scripts | Test: the same hostile-text test (`<script>` never comes back raw), `test_security_headers_on_every_page` |
+| Cross-site scripting | Jinja autoescaping, no `|safe` on user data, Content-Security-Policy without inline scripts (inline style attributes are allowed for the design system) | Test: the same hostile-text test (`<script>` never comes back raw), `test_security_headers_on_every_page` |
 | Spreadsheet formula injection | CSV cells starting with `= + - @` are prefixed with `'` | Test: `tests/test_reports.py::test_csv_is_safe_for_spreadsheets` |
 | Cross-site request forgery | Flask-WTF token on every form and JavaScript POST | Test: `tests/test_auth.py` (missing token gives 400) |
 | Session theft | HttpOnly, SameSite=Lax cookies, Secure when `HTTPS_ENABLED=1`, 30-minute idle timeout, new session on login | Test: `tests/test_auth.py`; config in `app/config.py` |
@@ -29,8 +29,8 @@ with `python -m pytest`; "Manual" means a check bb does on the pilot laptop and 
 | Capture only with recorded consent | Test: `tests/test_enrolment.py::test_capture_needs_consent_and_an_active_student` |
 | Withdrawal deletes images and old model files | Test: `tests/test_students.py`, `tests/test_enrolment.py::test_withdrawal_purges_old_model_files_on_retraining` |
 | Images outside the web folder, random names, admin-only and audited view | Test: `tests/test_enrolment.py::test_face_images_are_admin_only_and_logged` |
-| Never committed to Git | `.gitignore` plus `scripts/git-hooks/pre-commit` (blocks images, models and `.env`) |
-| Exports contain no phone numbers or images | Test: `tests/test_reports.py`, evaluation report holds counts only (`tests/test_finish.py`) |
+| Never committed to Git | `.gitignore` plus `scripts/git-hooks/pre-commit` (blocks captured images, models and `.env`; public branding images under `app/static/img/` are allowed) |
+| Attendance and report exports contain no phone numbers or images; the admin-only student CSV includes the phone number needed for re-import and is audited | Test: `tests/test_reports.py`, `tests/test_students.py`; evaluation report holds counts only (`tests/test_finish.py`) |
 | Retention: delete everything 30 days after the pilot | `python scripts/purge_biometrics.py`; Test: `tests/test_finish.py::test_purge_deletes_all_images_and_models_but_keeps_records` |
 
 ## Manual checks on the pilot laptop (bb ticks with the date)

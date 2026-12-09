@@ -1,92 +1,135 @@
 {% extends "base.html" %}
+{% from "_icon.html" import icon %}
 {% from "messages/_status.html" import message_chip %}
-{% block title %}Messages · KTU Attendance{% endblock %}
+{% block title %}Messages · KTU Attend{% endblock %}
 {% block content %}
-  <h1>Messages</h1>
-  <p class="muted">Every student SMS and lecturer email created when a session is finalised. A background sender
-    tries each one and retries failures after 1, 5, 15, 60 and 240 minutes.</p>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Messages</h1>
+      <p class="page-subtitle">Every student SMS and lecturer email created when a session is finalised.</p>
+    </div>
+  </div>
 
   {% if not sms_name or not email_name %}
-    <div class="alert alert-warning" role="status">
+    <div class="alert alert-warning">
       {% if not sms_name %}SMS sending is <strong>off</strong>{% endif %}{% if not sms_name and not email_name %} and {% endif %}{% if not email_name %}email sending is <strong>off</strong>{% endif %}.
-      Messages wait safely in the queue until it is switched on in .env ({{ 'SMS_PROVIDER' if not sms_name }}{{ ', ' if not sms_name and not email_name }}{{ 'EMAIL_PROVIDER' if not email_name }}) and the app is restarted.
+      Messages wait safely in the queue until it is switched on in .env and the app is restarted.
     </div>
   {% endif %}
   {% if sms_name == 'file' or email_name == 'file' %}
-    <div class="alert alert-warning" role="status">Practice mode: {{ 'SMS' if sms_name == 'file' }}{{ ' and ' if sms_name == 'file' and email_name == 'file' }}{{ 'email' if email_name == 'file' }}
+    <div class="alert alert-warning">Practice mode: {{ 'SMS' if sms_name == 'file' }}{{ ' and ' if sms_name == 'file' and email_name == 'file' }}{{ 'email' if email_name == 'file' }}
       messages are written to instance/logs/outbox.log and <strong>not really sent</strong>.</div>
   {% endif %}
 
-  <div class="stats">
+  <div class="grid-4">
     <a class="card stat-card" href="{{ url_for('messages.list_messages', status='queued') }}">
-      <h2>Waiting</h2><p class="stat">{{ counts.get('queued', 0) + counts.get('sending', 0) }}</p></a>
+      <div style="font-size:24px;margin-bottom:var(--space-sm);">⏳</div>
+      <div class="stat-label">Waiting</div>
+      <div class="stat-value">{{ counts.get('queued', 0) + counts.get('sending', 0) }}</div>
+    </a>
     <a class="card stat-card" href="{{ url_for('messages.list_messages', status='submitted') }}">
-      <h2>With SMS gateway</h2><p class="stat">{{ counts.get('submitted', 0) }}</p>
-      <p class="muted">Waiting for the delivery report.</p></a>
+      <div style="font-size:24px;margin-bottom:var(--space-sm);">{{ icon('send', 24) }}</div>
+      <div class="stat-label">With SMS gateway</div>
+      <div class="stat-value">{{ counts.get('submitted', 0) }}</div>
+      <p class="stat-desc muted small">Waiting for the delivery report.</p>
+    </a>
     <a class="card stat-card" href="{{ url_for('messages.list_messages', status='delivered') }}">
-      <h2>Delivered or sent</h2><p class="stat">{{ counts.get('delivered', 0) + counts.get('sent', 0) }}</p>
-      <p class="muted">{{ counts.get('delivered', 0) }} SMS delivered, {{ counts.get('sent', 0) }} email{{ 's' if counts.get('sent', 0) != 1 }} accepted.</p></a>
+      <div style="font-size:24px;margin-bottom:var(--space-sm);">{{ icon('circle-check', 24) }}</div>
+      <div class="stat-label">Delivered or sent</div>
+      <div class="stat-value">{{ counts.get('delivered', 0) + counts.get('sent', 0) }}</div>
+    </a>
     <a class="card stat-card" href="{{ url_for('messages.list_messages', status='problem') }}">
-      <h2>Problems</h2><p class="stat">{{ counts.get('failed', 0) + counts.get('undelivered', 0) }}</p>
-      <p class="muted">Failed or not delivered.</p></a>
+      <div style="font-size:24px;margin-bottom:var(--space-sm);">{{ icon('triangle-alert', 24) }}</div>
+      <div class="stat-label">Problems</div>
+      <div class="stat-value">{{ counts.get('failed', 0) + counts.get('undelivered', 0) }}</div>
+      <p class="stat-desc muted small">Failed or not delivered.</p>
+    </a>
   </div>
 
-  <form method="get" class="filters spaced" role="search">
-    <div class="field"><label for="status">Show</label>
-      <select id="status" name="status">
+  <form method="get" class="filters mt-4" role="search">
+    <div class="field">
+      <label class="field-label" for="status">Show</label>
+      <select id="status" name="status" class="form-select">
         <option value="">All messages</option>
         <option value="problem" {{ 'selected' if status == 'problem' }}>Problems only</option>
         {% for s in statuses %}<option value="{{ s.value }}" {{ 'selected' if status == s.value }}>{{ s.value|capitalize }}</option>{% endfor %}
-      </select></div>
+      </select>
+    </div>
     {% if session_id %}<input type="hidden" name="session_id" value="{{ session_id }}">{% endif %}
-    <div class="field"><button class="button" type="submit">Filter</button></div>
+    <div class="filter-actions">
+      <button class="btn btn-primary" type="submit">Filter</button>
+      <a class="btn btn-outline" href="{{ url_for('messages.list_messages') }}">Reset</a>
+    </div>
   </form>
 
   {% if rows %}
   <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>Session</th><th>To</th><th>Type</th><th>Status</th><th>Tries</th><th>Last error</th><th></th></tr></thead>
+    <thead><tr><th>Session</th><th>To</th><th style="width:80px;">Type</th><th style="width:130px;">Status</th><th style="width:70px;">Tries</th><th>Last error</th><th style="width:110px;">Action</th></tr></thead>
     <tbody>
     {% for m, s, c, st in rows %}
       <tr>
-        <td><a href="{{ url_for('sessions.view_session', session_id=s.id) }}">{{ c.code }}, {{ s.scheduled_start.strftime('%d %b %H:%M') }}</a></td>
-        <td>{{ (st.index_number ~ ' ' ~ st.full_name) if st else 'Lecturer' }}<br><span class="muted small">{{ m.recipient }}</span></td>
+        <td>
+          <div style="font-weight:600;">{{ c.code }}</div>
+          <div class="muted small">{{ s.scheduled_start.strftime('%d %b %H:%M') }}</div>
+        </td>
+        <td>
+          <div style="font-weight:600;">{{ (st.index_number ~ ' ' ~ st.full_name) if st else 'Lecturer' }}</div>
+          <div class="muted small">{{ m.recipient }}</div>
+        </td>
         <td>{{ 'SMS' if m.channel.value == 'sms' else 'Email' }}</td>
         <td>{{ message_chip(m, max_attempts) }}</td>
         <td>{{ m.attempts }}</td>
         <td class="wrap small">{{ m.last_error or '' }}{% if m.status.value == 'failed' and m.attempts < max_attempts %}<br><span class="muted">Next try {{ m.next_attempt_at.strftime('%H:%M') }}</span>{% endif %}</td>
-        <td>{% if m.status.value in ('failed', 'undelivered') %}
+        <td>
+          {% if m.status.value in ('failed', 'undelivered') %}
           <form method="post" action="{{ url_for('messages.retry', message_id=m.id) }}" class="inline">
             {{ form.hidden_tag() }}<input type="hidden" name="back" value="{{ request.full_path }}">
-            <button type="submit" class="link-button">Retry</button></form>{% endif %}</td>
+            <button type="submit" class="btn btn-outline btn-sm">Retry</button>
+          </form>
+          {% else %}<span class="muted small">—</span>{% endif %}
+        </td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
   {% if pages > 1 %}
-    <nav class="pager" aria-label="Pages">
-      {% if page > 1 %}<a href="{{ url_for('messages.list_messages', page=page - 1, status=status or None, session_id=session_id) }}">← Newer</a>{% endif %}
-      <span class="muted">Page {{ page }} of {{ pages }}</span>
-      {% if page < pages %}<a href="{{ url_for('messages.list_messages', page=page + 1, status=status or None, session_id=session_id) }}">Older →</a>{% endif %}
-    </nav>
+  <nav class="pager" aria-label="Pages">
+    {% if page > 1 %}<a href="{{ url_for('messages.list_messages', page=page - 1, status=status or None, session_id=session_id) }}">← Newer</a>{% endif %}
+    <span class="muted">Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a href="{{ url_for('messages.list_messages', page=page + 1, status=status or None, session_id=session_id) }}">Older →</a>{% endif %}
+  </nav>
   {% endif %}
   {% else %}
-    <section class="card"><p class="muted">No messages{{ ' match this filter' if status or session_id else ' yet. They are created when a session is finalised' }}.</p></section>
+  <section class="card"><div class="empty-state">
+    <div class="empty-icon">{{ icon('inbox', 48) }}</div>
+    <p style="margin:0 0 var(--space-sm);font-weight:600;">No messages{% if status or session_id %} match this filter{% else %} yet{% endif %}</p>
+    <p class="muted" style="margin:0;">They are created when a session is finalised.</p>
+  </div></section>
   {% endif %}
 
   {% if current_user.is_admin %}
-  <section class="card spaced">
-    <h2>Send a test</h2>
+  <section class="card mt-4">
+    <h2 class="card-title"><span class="card-icon">{{ icon('flask-conical', 20) }}</span>Send a test</h2>
     <p class="muted">Checks the settings in .env by sending one message now. A test SMS costs one credit.</p>
     <form method="post" action="{{ url_for('messages.send_test') }}" class="row-form">
       {{ form.hidden_tag() }}
-      <div class="field"><label for="channel">Type</label>
-        <select id="channel" name="channel"><option value="sms">SMS</option><option value="email">Email</option></select></div>
-      <div class="field"><label for="to">Send to</label>
-        <input id="to" name="to" required placeholder="024 123 4567 or name@example.com"></div>
-      <div class="field"><button class="button button-secondary" type="submit">Send test</button></div>
+      <div class="field" style="flex:0 1 150px;">
+        <label class="field-label" for="channel">Type</label>
+        <select id="channel" name="channel" class="form-select"><option value="sms">SMS</option><option value="email">Email</option></select>
+      </div>
+      <div class="field" style="flex:2 1 220px;">
+        <label class="field-label" for="to">Send to</label>
+        <input id="to" name="to" required placeholder="024 123 4567 or name@example.com" class="form-control">
+        <p class="field-help">Use a number you control while testing delivery.</p>
+      </div>
+      <div class="field"><button class="btn btn-outline" type="submit">Send test</button></div>
     </form>
   </section>
   {% endif %}
+
+  <div style="text-align:center;color:var(--color-text-secondary);font-size:var(--font-size-sm);padding:var(--space-lg) 0;">
+    KTU Attend · Koforidua Technical University
+  </div>
 {% endblock %}

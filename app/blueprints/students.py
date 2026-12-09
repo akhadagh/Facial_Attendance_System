@@ -1,6 +1,6 @@
 """Students: register, search, edit, deactivate, consent and enrolment (admin only)."""
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import or_
 from sqlalchemy.orm import aliased
@@ -8,10 +8,10 @@ from sqlalchemy.orm import aliased
 from ..auth import role_required
 from ..auth.forms import ConfirmForm
 from ..extensions import db
-from ..models import (AttendanceRecord, ClassSession, Consent, ConsentStatus, Course, Enrolment, FaceSample, Role, Student,
-                      StudentStatus, User)
+from ..models import (AcademicLevel, AttendanceRecord, ClassGroup, ClassSession, Consent, ConsentStatus, Course,
+                      Enrolment, FaceSample, Programme, Role, Student, StudentStatus, User, audit)
 from ..services import ServiceError, courses as course_service, students as student_service
-from .forms import ConsentForm, StudentForm
+from .forms import ConsentForm, StudentForm, StudentImportForm
 
 bp = Blueprint("students", __name__, url_prefix="/students")
 PAGE_SIZE = 50
@@ -24,7 +24,18 @@ def _get_student(student_id: int) -> Student:
 def _form_data(form: StudentForm) -> student_service.StudentData:
     return student_service.StudentData(
         index_number=form.index_number.data, full_name=form.full_name.data, phone_number=form.phone_number.data,
-        email=form.email.data, programme=form.programme.data, class_group=form.class_group.data)
+        email=form.email.data, programme=form.programme.data, class_group=form.class_group.data,
+        programme_id=form.programme_id.data, level_id=form.level_id.data,
+        class_group_id=form.class_group_id.data)
+
+
+def _academic_choices(form: StudentForm) -> None:
+    programmes = db.session.scalars(db.select(Programme).order_by(Programme.name)).all()
+    levels = db.session.scalars(db.select(AcademicLevel).order_by(AcademicLevel.number)).all()
+    groups = db.session.scalars(db.select(ClassGroup).order_by(ClassGroup.name)).all()
+    form.programme_id.choices = [(0, "Not set")] + [(p.id, p.name) for p in programmes]
+    form.level_id.choices = [(0, "Not set")] + [(l.id, l.name) for l in levels]
+    form.class_group_id.choices = [(0, "Not set")] + [(g.id, g.name) for g in groups]
 
 
 @bp.get("/")
@@ -61,10 +72,51 @@ def list_students():
                            page=page, total=total, pages=max(1, -(-total // PAGE_SIZE)))
 
 
+@bp.get("/export.csv")
+@role_required(Role.ADMIN)
+def export_csv():
+    text = student_service.export_csv()
+    audit("students.exported", user_id=current_user.id, entity="student", details={}, ip_address=request.remote_addr)
+    db.session.commit()
+    response = Response(text, mimetype="text/csv")
+    response.headers["Content-Disposition"] = 'attachment; filename="students.csv"'
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@bp.route("/import", methods=["GET", "POST"])
+@role_required(Role.ADMIN)
+def import_csv():
+    form = StudentImportForm()
+    result = None
+    if form.validate_on_submit():
+        upload = form.file.data
+        if not (upload and upload.filename or "").lower().endswith(".csv"):
+            flash("Choose a CSV file.", "error")
+        else:
+            raw = upload.read(1_000_001)
+            if len(raw) > 1_000_000:
+                flash("The CSV file is larger than 1 MB.", "error")
+            else:
+                try:
+                    text = raw.decode("utf-8-sig")
+                except UnicodeDecodeError:
+                    flash("The CSV must be UTF-8 encoded.", "error")
+                else:
+                    result = student_service.import_csv(text, actor=current_user, ip=request.remote_addr)
+                    if result.errors:
+                        flash("No students were imported. Fix the errors below and try again.", "error")
+                    else:
+                        flash(f"{result.imported} student(s) imported.", "success")
+                        return redirect(url_for("students.list_students"))
+    return render_template("students/import.html", form=form, result=result)
+
+
 @bp.route("/new", methods=["GET", "POST"])
 @role_required(Role.ADMIN)
 def create_student():
     form = StudentForm()
+    _academic_choices(form)
     if form.validate_on_submit():
         try:
             student = student_service.save_student(_form_data(form), actor=current_user, ip=request.remote_addr)
@@ -82,6 +134,7 @@ def create_student():
 def edit_student(student_id: int):
     student = _get_student(student_id)
     form = StudentForm(obj=student)
+    _academic_choices(form)
     if form.validate_on_submit():
         try:
             student_service.save_student(_form_data(form), actor=current_user, student=student,

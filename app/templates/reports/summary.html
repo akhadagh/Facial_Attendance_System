@@ -1,12 +1,29 @@
 {% extends "base.html" %}
 {% from "reports/_filters.html" import filter_form, report_tabs %}
-{% block title %}Reports · KTU Attendance{% endblock %}
+{% block title %}Reports & emails · KTU Attend{% endblock %}
 {% block content %}
-  <h1>Reports</h1>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Reports & emails</h1>
+      <p class="page-subtitle">Everything you need to close a class session properly.</p>
+    </div>
+  </div>
+
+  {% if not sms_name or not email_name %}
+    <div class="alert alert-warning">
+      {% if not sms_name %}SMS sending is <strong>off</strong>{% endif %}{% if not sms_name and not email_name %} and {% endif %}{% if not email_name %}email sending is <strong>off</strong>{% endif %}.
+      Messages wait safely in the queue until it is switched on in .env and the app is restarted.
+    </div>
+  {% endif %}
+  {% if sms_name == 'file' or email_name == 'file' %}
+    <div class="alert alert-warning">Practice mode: {{ 'SMS' if sms_name == 'file' }}{{ ' and ' if sms_name == 'file' and email_name == 'file' }}{{ 'email' if email_name == 'file' }}
+      messages are written to instance/logs/outbox.log and <strong>not really sent</strong>.</div>
+  {% endif %}
+
   {{ report_tabs('summary') }}
-  <p class="muted">Each student's attendance in one course. Only finalised sessions are counted. Attendance % counts
-    present and late as attended.</p>
+  <p class="muted">Each student's attendance in one course. Only finalised sessions are counted. Attendance % counts present and late as attended.</p>
   {{ filter_form(filters, courses, require_course=True) }}
+
   {% if not courses %}
     <section class="card"><p class="muted">You have no courses yet.</p></section>
   {% elif not course %}
@@ -14,31 +31,36 @@
   {% elif not rows %}
     <section class="card"><p class="muted">No finalised sessions for {{ course.code }} in this period.</p></section>
   {% else %}
-    <div class="page-head">
-      <p><strong>{{ course.code }}: {{ course.title }}</strong> · {{ sessions }} finalised session{{ 's' if sessions != 1 }}</p>
-      <a class="button button-secondary" href="{{ url_for('reports.summary_csv', **filters.as_args()) }}">Download CSV</a>
+    <div class="page-head" style="margin-bottom:var(--space-lg);">
+      <div>
+        <p class="muted small"><strong>{{ course.code }}: {{ course.title }}</strong> · {{ sessions }} finalised session{{ 's' if sessions != 1 }}</p>
+      </div>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('reports.summary_csv', **filters.as_args()) }}">Download CSV</a>
     </div>
+
     <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>Index number</th><th>Name</th><th>Sessions</th><th>Present</th><th>Late</th><th>Absent</th>
-        <th>Attendance</th><th>Average minutes late</th></tr></thead>
+      <thead><tr><th>Index number</th><th>Name</th><th style="width:90px;">Sessions</th><th style="width:90px;">Present</th><th style="width:80px;">Late</th><th style="width:80px;">Absent</th><th style="width:120px;">Attendance</th><th style="width:130px;">Avg minutes late</th></tr></thead>
       <tbody>
       {% for r in rows %}
         <tr>
           <td>{{ r.student.index_number }}</td>
           <td>{{ r.student.full_name }}</td>
           <td>{{ r.sessions }}</td>
-          <td>{{ r.present }}</td>
-          <td>{{ r.late }}</td>
-          <td>{{ r.absent }}</td>
-          <td>{% if r.rate is not none %}<span class="chip chip-{{ 'present' if r.rate >= 0.75 else 'late' if r.rate >= 0.5 else 'absent' }}">{{ '%.0f'|format(r.rate * 100) }}%</span>{% endif %}</td>
+          <td><span class="badge badge-present">{{ r.present }}</span></td>
+          <td><span class="badge badge-late">{{ r.late }}</span></td>
+          <td><span class="badge badge-absent">{{ r.absent }}</span></td>
+          <td>{% if r.rate is not none %}<span class="badge badge-{{ 'present' if r.rate >= 0.75 else 'late' if r.rate >= 0.5 else 'absent' }}">{{ '%.0f'|format(r.rate * 100) }}%</span>{% else %}<span class="badge badge-pending">—</span>{% endif %}</td>
           <td>{{ '%.0f'|format(r.average_late) if r.average_late is not none else '' }}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
     </div>
-    <p class="muted small">Colours: green 75% or more, amber 50 to 74%, red below 50%. These bands are only a visual
-      guide; KTU's own attendance rule decides eligibility.</p>
+    <p class="muted small">Colours: green 75% or more, amber 50 to 74%, red below 50%. These bands are only a visual guide; KTU's own attendance rule decides eligibility.</p>
   {% endif %}
+
+  <div style="text-align:center;color:var(--color-text-secondary);font-size:var(--font-size-sm);padding:var(--space-lg) 0;">
+    KTU Attend · Koforidua Technical University
+  </div>
 {% endblock %}

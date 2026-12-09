@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import replace
 from datetime import datetime, timedelta
 
@@ -11,13 +12,13 @@ from sqlalchemy.exc import IntegrityError
 from ..attendance.engine import SessionEngine, Sighting
 from ..attendance.rules import Outcome, RoundInfo, Rules, score
 from ..extensions import db
-from ..models import (AttendanceRecord, AttendanceStatus, Channel, ClassSession, Course, Enrolment,
+from ..models import (AttendanceRecord, AttendanceStatus, Channel, ClassSession, ConsentStatus, Course, Enrolment,
                       NotificationKind, NotificationOutbox, NotificationStatus, RecognitionModel, Role, RoundSighting, RoundState,
                       SessionStatus, StatusSource, Student, StudentStatus, User, VerificationRound, audit, utcnow)
-from ..vision.detector import FaceDetector
+from ..vision.detector import detector_from_config
 from ..vision.recogniser import LBPHRecogniser
 from ..workers.camera_worker import CameraBusy, JobInfo, get_worker
-from . import ServiceError, calibration, training
+from . import ServiceError, academics, calibration, training
 
 CHECK_IN_OPENS_MINUTES = 10
 MAX_SESSION_HOURS = 6
@@ -34,10 +35,16 @@ def can_manage(user: User, session: ClassSession) -> bool:
 # ---------- create / cancel ----------
 
 def create_session(course: Course, *, scheduled_start: datetime, scheduled_end: datetime, title: str | None,
-                   actor: User, ip: str | None = None) -> ClassSession:
+                   actor: User, offering=None, classroom_id: int | None = None,
+                   ip: str | None = None) -> ClassSession:
     if not course.is_active:
         raise ServiceError("This course is inactive.")
-    if actor.role == Role.LECTURER and course.lecturer_id != actor.id:
+    if offering is not None:
+        if offering.course_id != course.id:
+            raise ServiceError("That course offering does not match the chosen course.")
+        if not academics.can_manage_offering(actor, offering):
+            raise ServiceError("You can only create sessions for your own courses.")
+    elif actor.role == Role.LECTURER and course.lecturer_id != actor.id:
         raise ServiceError("You can only create sessions for your own courses.")
     if scheduled_end <= scheduled_start:
         raise ServiceError("The end time must be after the start time.")
@@ -45,10 +52,31 @@ def create_session(course: Course, *, scheduled_start: datetime, scheduled_end: 
         raise ServiceError(f"A session cannot be longer than {MAX_SESSION_HOURS} hours.")
     if scheduled_end < utcnow():
         raise ServiceError("This session would already be over. Check the date and times.")
+    clash = db.session.scalar(
+        db.select(ClassSession).where(
+            ClassSession.course_id == course.id,
+            ClassSession.status.in_((SessionStatus.SCHEDULED, SessionStatus.RUNNING)),
+            ClassSession.scheduled_start < scheduled_end,
+            ClassSession.scheduled_end > scheduled_start))
+    if clash is not None:
+        raise ServiceError("An active session for this course already overlaps that time. "
+                           "Edit or cancel the existing session first.")
     title = (title or "").strip() or None
     if title and (len(title) > 160 or any(ch in title for ch in "<>{}")):
         raise ServiceError("Title must be under 160 characters, without < > { }.")
-    session = ClassSession(course_id=course.id, lecturer_id=course.lecturer_id, title=title,
+    lecturer_id = course.lecturer_id
+    if offering is not None:
+        if actor.role == Role.LECTURER:
+            lecturer_id = actor.id
+        elif lecturer_id is None:
+            linked = next((a.lecturer_profile.user_id for a in offering.allocations
+                           if a.lecturer_profile and a.lecturer_profile.user_id), None)
+            lecturer_id = linked or actor.id
+    elif lecturer_id is None:
+        lecturer_id = actor.id
+    session = ClassSession(course_id=course.id, lecturer_id=lecturer_id, title=title,
+                           offering_id=offering.id if offering is not None else None,
+                           classroom_id=classroom_id,
                            scheduled_start=scheduled_start, scheduled_end=scheduled_end)
     db.session.add(session)
     db.session.flush()
@@ -87,6 +115,10 @@ def start_session(session: ClassSession, *, actor: User, ip: str | None = None) 
     model = training.active_model()
     if model is None or not training.model_file_exists(model):
         raise ServiceError("There is no active recognition model. An admin must train one on the Model page.")
+    from .students import model_needs_retraining
+    if model_needs_retraining():
+        raise ServiceError("A student has withdrawn consent or been deactivated since this model was trained. "
+                           "An admin must retrain the model on the Model page before a session can start.")
     threshold, _source = calibration.effective_threshold(model)
     if threshold is None:
         raise ServiceError("No recognition threshold is set, so nobody could be recognised. An admin must "
@@ -178,7 +210,7 @@ def launch_engine(session: ClassSession, *, actor: User) -> None:
     model = db.session.get(RecognitionModel, session.model_id)
     recogniser = LBPHRecogniser.load(training.models_folder() / model.file_name)
     rules = Rules.from_dict(session.rules)
-    students = {str(s.id): s for s in _roster(session.course_id)}
+    students = {str(s.id): s for s in _roster(session.course_id) if s.has_consent}
 
     # Resume support: rounds left open by a crash are not counted; numbering continues.
     for r in db.session.scalars(db.select(VerificationRound).filter_by(session_id=session.id,
@@ -195,7 +227,7 @@ def launch_engine(session: ClassSession, *, actor: User) -> None:
 
     engine = SessionEngine(
         started_at=session.started_at, ends_at=session.scheduled_end, rules=rules, sink=DbSink(session.id),
-        detect=FaceDetector().detect, predict=predict, now=utcnow, roster=set(students),
+        detect=detector_from_config(app.config).detect, predict=predict, now=utcnow, roster=set(students),
         labels={sid: s.full_name.split(" ")[0] for sid, s in students.items()},
         resume_round_no=last_round, arrived=arrived)
 
@@ -291,10 +323,19 @@ def _score_all(session: ClassSession) -> dict[str, int]:
         seen_by_student.setdefault(student_id, set()).add(round_no)
     model = db.session.get(RecognitionModel, session.model_id) if session.model_id else None
     in_model = training.model_students(model) if model else None
+    student_ids = [record.student_id for record in session.records]
+    students = {s.id: s for s in db.session.scalars(
+        db.select(Student).where(Student.id.in_(student_ids)))} if student_ids else {}
 
     counts: dict[str, int] = {}
     for record in session.records:
-        if in_model is not None and str(record.student_id) not in in_model and record.arrival_at is None:
+        student = students[record.student_id]
+        if not student.has_consent:
+            reason = ("Consent withdrawn: mark attendance manually"
+                      if student.current_consent == ConsentStatus.WITHDRAWN else
+                      "Not in the recognition model (no consent or no face images): mark manually")
+            outcome = Outcome(AttendanceStatus.REVIEW, None, 0, len(valid), reason=reason)
+        elif in_model is not None and str(record.student_id) not in in_model and record.arrival_at is None:
             outcome = Outcome(AttendanceStatus.REVIEW, None, 0, len(valid),
                               reason="Not in the recognition model (no consent or no face images): mark manually")
         else:
@@ -339,20 +380,30 @@ def decide(record: AttendanceRecord, status: AttendanceStatus, *, reason: str | 
 # ---------- finalise ----------
 
 SMS_LIMIT = 160  # one SMS credit
+_SMS_MAP = str.maketrans({"ɛ": "e", "Ɛ": "E", "ɔ": "o", "Ɔ": "O",
+                          "’": "'", "‘": "'", "“": '"', "”": '"', "–": "-", "—": "-"})
+
+
+def _sms_safe(text: str) -> str:
+    """Keep the message in the 160-character GSM alphabet, even for Ghanaian names."""
+    text = text.translate(_SMS_MAP)
+    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
 
 
 def _sms_text(course: Course, session: ClassSession, record: AttendanceRecord, student: Student,
               correction: bool = False) -> str:
     """Plan 7: name, index number, course, date and result, in one 160-character SMS."""
     when = session.scheduled_start.strftime("%d %b %Y %H:%M")
-    result = record.final_status.value.upper()
+    result = _sms_safe(record.final_status.value.upper())
     if record.final_status == AttendanceStatus.LATE:
         result += f" ({record.minutes_late or 0} min)"
     head = "KTU Attendance CORRECTION: " if correction else "KTU Attendance: "
-    tail = f" ({student.index_number}), {course.code}, {when}: {result}. Queries: your lecturer."
+    name = _sms_safe(student.full_name)
+    tail = f" ({_sms_safe(student.index_number)}), {_sms_safe(course.code)}, {when}: {result}. " \
+           "Queries: your lecturer."
     room = SMS_LIMIT - len(head) - len(tail)
-    name = student.full_name if len(student.full_name) <= room else student.full_name[:max(room - 1, 1)] + "."
-    text = f"{head}{name}{tail}"
+    name = name if len(name) <= room else name[:max(room - 1, 1)] + "."
+    text = _sms_safe(f"{head}{name}{tail}")
     return text if len(text) <= SMS_LIMIT else text.replace(" Queries: your lecturer.", "")
 
 

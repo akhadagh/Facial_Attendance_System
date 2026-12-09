@@ -1,7 +1,8 @@
 #!/bin/sh
 # Blocks commits that contain secrets or images (student biometric data).
+# Public branding images in app/static/img/ are allowed.
 # Install once with:  cp scripts/git-hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
-blocked=$(git diff --cached --name-only --diff-filter=ACM | grep -Ei '(^|/)\.env$|\.(jpe?g|png|bmp|pgm|webp|mp4|avi)$|^instance/' | grep -v '^instance/\.gitkeep$')
+blocked=$(git diff --cached --name-only --diff-filter=ACM | grep -Ei '(^|/)\.env$|\.(jpe?g|png|bmp|pgm|webp|mp4|avi)$|^instance/' | grep -v '^instance/\.gitkeep$' | grep -v '^app/static/img/')
 if [ -n "$blocked" ]; then
   echo "Commit blocked: these files may contain secrets or face images:"
   echo "$blocked"

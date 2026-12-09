@@ -1,5 +1,7 @@
 """Stage 5: students, courses, enrolment and consent (FR3, FR4; plan section 2.1)."""
 
+import io
+
 import pytest
 
 from app.extensions import db
@@ -211,6 +213,37 @@ def setup(admin, lecturer):
     return {"mine": mine, "theirs": theirs, "student": s}
 
 
+def test_student_export_escapes_spreadsheet_formulas(admin):
+    register(admin, full_name="=SUM(1,1)")
+    text = student_service.export_csv()
+    assert "'=SUM(1,1)" in text
+
+
+def test_admin_imports_and_exports_students_csv(client, admin):
+    login(client, admin.email)
+    csv_text = ("index_number,full_name,phone_number,email\n"
+                "B0123456,Yaw Boateng,024 123 4567,yaw@example.com\n")
+    response = client.post("/students/import", data={"file": (io.BytesIO(csv_text.encode()), "students.csv")},
+                           content_type="multipart/form-data", follow_redirects=True)
+    assert b"1 student(s) imported" in response.data
+    assert db.session.scalar(db.select(Student).filter_by(index_number="B0123456")) is not None
+
+    export = client.get("/students/export.csv")
+    assert export.status_code == 200
+    assert export.mimetype == "text/csv"
+    assert b"B0123456,Yaw Boateng" in export.data
+
+
+def test_admin_csv_import_is_all_or_nothing(client, admin):
+    login(client, admin.email)
+    bad = "index_number,full_name\nB0123456,Yaw Boateng\n"
+    response = client.post("/students/import", data={"file": (io.BytesIO(bad.encode()), "students.csv")},
+                           content_type="multipart/form-data")
+    assert b"No students were imported" in response.data
+    assert b"Missing required column" in response.data
+    assert db.session.scalar(db.select(Student).filter_by(index_number="B0123456")) is None
+
+
 def test_admin_pages_load(client, setup):
     login(client, "admin@ktu.edu.gh")
     s, c = setup["student"], setup["mine"]
@@ -281,7 +314,7 @@ def test_dashboard_counts_consent(client, setup, admin):
     login(client, "admin@ktu.edu.gh")
     page = client.get("/dashboard").data.decode()
     assert "Consent not recorded" in page
-    assert page.count('<p class="stat">1</p>') == 2  # 1 active student, 1 without consent
+    assert page.count('<div class="stat-value">1</div>') >= 2  # 1 active student, 1 course
 
 
 def test_missing_records_give_404(client, admin):

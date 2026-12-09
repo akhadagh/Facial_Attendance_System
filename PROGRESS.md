@@ -7,13 +7,13 @@ Updated at the end of every stage and every Sunday checkpoint. Full plan: [docs/
 | Stage | Dates | Status |
 | --- | --- | --- |
 | 1. Foundation | 2 to 6 Dec 2026 | **Complete** (gate passed on bb's laptop, 2 Dec 2026) |
-| 2. Recognition spike | 7 to 13 Dec (started early, 2 Dec) | Code done and tested with synthetic images; waiting for experiments on the laptop |
-| 3. Database | 14 to 20 Dec (started early, 2 Dec) | Code done; 112 tests pass on MySQL 8.0 in the cloud; waiting for bb's laptop setup (gate) |
-| 4. Login and roles | 14 to 20 Dec | Not started |
-| 5. Students, courses, consent; 6. Face enrolment | 21 Dec to 3 Jan 2027 | Not started |
-| 7. Attendance engine + wall camera | 4 to 17 Jan | Not started |
-| 8. Dashboard and reports, 9. SMS and email | 18 to 24 Jan | Not started |
-| 10. Integration, security review, pilot readiness | 25 to 31 Jan | Not started |
+| 2. Recognition spike | 7 to 13 Dec (started early, 2 Dec) | Code done; real experiments with volunteers still open |
+| 3. Database | 14 to 20 Dec (started early, 2 Dec) | **Complete** (gate passed on the laptop, 2 Dec 2026) |
+| 4. Login and roles | 14 to 20 Dec | Code done; gate not yet recorded (record it or mark it open) |
+| 5. Students, courses, consent; 6. Face enrolment | 21 Dec to 3 Jan 2027 | **Complete** (gate passed on the laptop, 2 Dec 2026) |
+| 7. Attendance engine + wall camera | 4 to 17 Jan | Code done; mock-lecture gate open (needs threshold and volunteers) |
+| 8. Dashboard and reports, 9. SMS and email | 18 to 24 Jan | Code done; hand-count, real SMS and email gates open |
+| 10. Integration, security review, pilot readiness | 25 to 31 Jan | Code done; items that need bb still open |
 | Classroom pilot | 1 to 5 Feb | Not started |
 | 11. Evaluation and documentation | 8 to 19 Feb | Not started |
 | Buffer and submission | 22 to 26 Feb | Not started |
@@ -132,7 +132,7 @@ model, shows FAR/FRR/recall per threshold, suggests one (no strangers accepted, 
 saves it on the model. Sessions use it unless `.env` overrides. Tested with synthetic faces only; real numbers need
 bb's Validation captures.
 
-## Stage 8: history, reports, CSV export (PR open, 2 Dec 2026)
+## Stage 8: history, reports, CSV export (PR #8 merged, 2 Dec 2026)
 
 - Session history with filters (course, dates, status) and present/late/absent counts, 50 per page.
 - Reports: attendance by student per course, late arrivals with "most often late", CSV downloads (audited, no
@@ -141,7 +141,7 @@ bb's Validation captures.
 
 **Gate:** reports match a hand count of a few finalised sessions (needs real sessions on the laptop).
 
-## Stage 9: SMS and email (PR open, 3 Dec 2026)
+## Stage 9: SMS and email (PR #9 merged, 3 Dec 2026)
 
 - Background sender for the outbox: claims each message before sending (no duplicates), retries after
   1/5/15/60/240 min, stops after 5 or on a permanent error, re-sends messages interrupted by a crash, reads SMS
@@ -154,7 +154,7 @@ bb's Validation captures.
 **Gate:** a finalised practice session delivers a real SMS and email (needs an Arkesel account with credit and
 an approved sender ID, and a Gmail App Password).
 
-## Stages 10 and 11: everything that can be built before the pilot (PR open, 3 Dec 2026)
+## Stages 10 and 11: everything that can be built before the pilot (PR #10 merged, 3 Dec 2026)
 
 - Admin **reopen** of a finalised session with a reason (plan 5.4). Unsent messages are cancelled; finalising again
   sends a CORRECTION SMS only to students whose result changed, and a corrected summary to the lecturer.
@@ -170,8 +170,31 @@ an approved sender ID, and a Gmail App Password).
 wall camera, real SMS and email credentials, dress rehearsal, pilot, the evaluation run, report chapters from the
 measured figures, the `v1.0` tag.
 
+## Academic database and search (7 Dec 2026)
+
+- New academic hierarchy: faculties, departments, programmes, levels, academic years and semesters, class groups,
+  classrooms, lecturer profiles, course offerings and lecturer allocations (`migration 0002`).
+- Optional structured links added to courses, students and class sessions; existing free-text data stays intact.
+- Cascading search by faculty, department, programme, level, academic year, semester, course, lecturer, class and
+  keyword, with lecturer scoping, stale filter cleanup, active-filter chips, suggestions, pagination and result totals.
+- Admins manage the records; imported rows carry `is_verified`/`source` and stay marked **Needs check**. Lecturers
+  see only their assigned offerings and can open a pre-filled session setup from one.
+- `scripts/seed_academics.py` imports the public KTU structure idempotently, with no invented assignments or
+  biometric data. Programme type/standard duration and the published lecturer designations are stored; unknown
+  designations remain blank and visibly unverified.
+- Academic administrators can export students to CSV and import them from CSV. Imports validate every row first,
+  refuse duplicate index numbers/phones, check programme/level/class names, and write nothing if any row fails.
+- Login now has a show/hide password control and a busy state; the interface adds a responsive dashboard hero,
+  educational photographs, an attendance-assistant note and a global footer.
+- 326 tests on MySQL (new academic profile, search-chip, CSV, overlap and UI checks). **Schema is at migration
+  0003; the live database still needs `python scripts/db_upgrade.py` and `python scripts/seed_academics.py`
+  because that command asks for the local MySQL admin password.** Migration 0002 was already applied and seeded
+  on 7 Dec 2026: 24 application tables, 1 faculty, 1 department, 13 programmes, 4 levels, 2 semesters,
+  17 lecturer profiles and 11 unverified HND Computer Science offerings.
+
 ## Open items
 
+- All trained models so far (v1 to v4) were built from 2 students and have no threshold; recognition accuracy has not been measured on real students.
 - [x] Give Claude push access to GitHub.
 - [ ] Confirm the official pilot and submission dates.
 - [ ] Choose the SMS provider and request the sender name by 11 Dec.

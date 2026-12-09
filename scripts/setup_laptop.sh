@@ -12,6 +12,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 step() { printf '\n\033[1m== %s ==\033[0m\n' "$1"; }
 
+step "0/8 Checking for unsaved work"
+if ! git diff --quiet || ! git diff --cached --quiet; then
+  echo "FAIL: you have uncommitted changes. Commit or stash them first (git status)."
+  exit 1
+fi
+
 step "1/8 Getting the latest code (main branch)"
 git checkout main
 git pull --ff-only origin main
@@ -23,6 +29,7 @@ source .venv/bin/activate
 pip install -q --upgrade pip
 pip install -q -r requirements.txt
 echo "Libraries installed."
+cp scripts/git-hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
 
 step "3/8 Settings file"
 if [ ! -f .env ]; then

@@ -1,6 +1,7 @@
 # Database guide
 
-MySQL 8 (InnoDB, `utf8mb4`), 13 tables, built by versioned migrations in `migrations/`.
+MySQL 8 (InnoDB, `utf8mb4`), 24 tables (13 attendance tables plus 11 academic-structure tables), built by
+versioned migrations in `migrations/`.
 The models (the Python description of each table) are in `app/models/`.
 All times are stored in UTC. Ghana uses UTC all year, so stored and displayed times match.
 
@@ -8,6 +9,19 @@ All times are stored in UTC. Ghana uses UTC all year, so stored and displayed ti
 
 ```mermaid
 erDiagram
+  faculties ||--o{ departments : has
+  departments ||--o{ programmes : has
+  programmes ||--o{ course_offerings : offered_as
+  academic_years ||--o{ semesters : has
+  semesters ||--o{ course_offerings : in
+  academic_levels ||--o{ course_offerings : at
+  programmes ||--o{ class_groups : groups
+  class_groups ||--o{ course_offerings : sits_in
+  classrooms ||--o{ course_offerings : in
+  courses ||--o{ course_offerings : offered_as
+  lecturer_profiles ||--o{ lecturer_course_allocations : assigned
+  course_offerings ||--o{ lecturer_course_allocations : has
+  course_offerings ||--o{ class_sessions : "attendance for"
   users ||--o{ courses : teaches
   courses ||--o{ enrolments : has
   students ||--o{ enrolments : takes
@@ -42,6 +56,17 @@ erDiagram
 | `attendance_records` | The result for each student in each session: PRESENT, LATE, ABSENT or REVIEW, with evidence | **One row per student per session**; rounds seen cannot exceed rounds held; minutes late cannot be negative |
 | `notification_outbox` | Every student SMS and lecturer email, its status and retries | **One message of each kind per recipient per session** |
 | `audit_log` | Who did what and when | The app account can only add and read rows, never change or delete them |
+| `faculties` | The top of the academic hierarchy | Code and name unique |
+| `departments` | Departments inside a faculty | Code and name unique; belongs to a faculty |
+| `programmes` | Programmes offered by a department | Name unique; carries type, standard duration, description, verification note, `is_verified` and `source` |
+| `academic_levels` | Level 100, 200 and so on | Number unique and between 1 and 900 |
+| `academic_years` | e.g. 2026/2027, with an optional current flag | Name unique |
+| `semesters` | Semester 1 or 2 inside each academic year | One row per year and number |
+| `class_groups` | Programme + level (optionally split into groups) | One row per programme, level and name |
+| `classrooms` | Optional room names and capacity | Name unique; capacity positive when set |
+| `lecturer_profiles` | Staff names, titles and published designations | May exist before a login account; optional staff ID, email and phone stay blank unless confirmed |
+| `course_offerings` | A course taught to a programme/level/class in a term | One offering per course, year, semester, programme, level and class group |
+| `lecturer_course_allocations` | Which lecturer profiles teach an offering | One row per lecturer per offering; `is_verified` marks confirmed assignments |
 
 The three rules in bold are what stop duplicate attendance and duplicate messages. They hold even if the app has a
 bug, a button is clicked twice, or the laptop crashes halfway through, because MySQL itself refuses the second row.
@@ -116,6 +141,54 @@ sudo mysql ktu_attendance -e "SHOW TABLES;"
 ```
 
 You should see 14 tables: the 13 above plus `alembic_version`, which records the schema version.
+
+## Academic structure (migration `0002`)
+
+Migration `0002_academic_structure` only adds tables and nullable links; it never changes or removes existing
+rows. `courses`, `students` and `class_sessions` keep their old free-text columns, and also gain optional
+structured links:
+
+- `courses.programme_id`, `courses.level_id`, `courses.department_id`
+- `students.programme_id`, `students.level_id`, `students.class_group_id`
+- `class_sessions.offering_id`, `class_sessions.classroom_id`
+
+Apply it, then grant the new tables, then load the public KTU structure:
+
+```bash
+python scripts/db_upgrade.py
+sudo mysql < scripts/grant_app_privileges.sql
+python scripts/seed_academics.py
+```
+
+`seed_academics.py` is idempotent. It loads the Faculty of Applied Science and Technology, the Department of
+Computer Science, levels 100 to 400, the 2026/2027 year and its two semesters, the 13 published programmes, the 17
+staff names with the published designations, and the HND Computer Science Level 100/200 course examples as
+**unverified** offerings. It deliberately does not import lecturer teaching assignments, the unconfirmed
+Probability and Statistics course, or any student or biometric data. Administrators confirm imported rows in
+**Academic setup**.
+
+## Academic profile details (migration `0003`)
+
+Migration `0003_academic_profile_details` is additive and nullable. It adds:
+
+- `programmes.programme_type`, `programmes.duration_years`, `programmes.description`,
+  `programmes.verification_note`
+- `lecturer_profiles.staff_id`, `email`, `phone_number`, `research_interests`, `employment_status`,
+  `verification_note`
+
+The seed fills only published values. It never invents a staff number, email, phone number or teaching
+assignment; blank values are shown as not confirmed. The seed updates blank fields on existing rows but does not
+overwrite values an administrator has edited.
+
+Apply it and reload the public data:
+
+```bash
+python scripts/db_upgrade.py
+python scripts/seed_academics.py
+```
+
+The admin student list also provides **Import CSV** and **Export CSV**. Import is all-or-nothing after validating
+every row; export contains student contact and academic fields but never face images or biometric templates.
 
 ## Changing the schema later
 

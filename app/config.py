@@ -43,12 +43,21 @@ class BaseConfig:
         self.SESSION_COOKIE_HTTPONLY = True
         self.SESSION_COOKIE_SAMESITE = "Lax"
         self.PERMANENT_SESSION_LIFETIME = 30 * 60  # 30 minutes idle timeout
+        self.MAX_CONTENT_LENGTH = 2 * 1024 * 1024  # refuse oversized uploads before they reach a view
 
         self.CAMERA_SOURCE = os.environ.get("CAMERA_SOURCE", "0")
+
+        # Haar detection settings (the wall camera sees smaller faces than the laptop webcam).
+        self.DETECT_MIN_FACE_PX = _int("DETECT_MIN_FACE_PX", 60)              # 20 to 400
+        self.DETECT_MIN_NEIGHBORS = _int("DETECT_MIN_NEIGHBORS", 5)           # 1 to 15
+        self.DETECT_SCALE_FACTOR = float(os.environ.get("DETECT_SCALE_FACTOR", "1.1"))  # 1.02 to 1.5
+        self.DETECT_WIDTH = _int("DETECT_WIDTH", 0)                            # 0 = off; 0 or 320 to 3840
 
         # Face enrolment and training (plan section 4).
         self.ENROLMENT_IMAGES = _int("ENROLMENT_IMAGES", 15)          # images kept per capture
         self.MIN_TRAINING_IMAGES = _int("MIN_TRAINING_IMAGES", 10)    # per student, to be included in a model
+        self.ENROLMENT_MIN_FACE_PX = _int("ENROLMENT_MIN_FACE_PX", 120)  # close-up enrolment images
+        self.EVAL_MIN_FACE_PX = _int("EVAL_MIN_FACE_PX", 120)            # lower (for example 70) for seat distance
         # LBPH distance limit. Leave empty until it is chosen from validation data (docs/experiments.md);
         # until then a model can be trained, but recognition will refuse to accept anyone.
         raw_threshold = os.environ.get("RECOGNITION_THRESHOLD", "").strip()
@@ -89,6 +98,20 @@ class BaseConfig:
             raise ValueError("ENROLMENT_IMAGES must be between 5 and 30")
         if not 1 <= self.MIN_TRAINING_IMAGES <= 30:
             raise ValueError("MIN_TRAINING_IMAGES must be between 1 and 30")
+        if not 20 <= self.ENROLMENT_MIN_FACE_PX <= 400:
+            raise ValueError("ENROLMENT_MIN_FACE_PX must be between 20 and 400")
+        if not 20 <= self.EVAL_MIN_FACE_PX <= 400:
+            raise ValueError("EVAL_MIN_FACE_PX must be between 20 and 400")
+        if not 20 <= self.DETECT_MIN_FACE_PX <= 400:
+            raise ValueError("DETECT_MIN_FACE_PX must be between 20 and 400")
+        if not 1 <= self.DETECT_MIN_NEIGHBORS <= 15:
+            raise ValueError("DETECT_MIN_NEIGHBORS must be between 1 and 15")
+        if not 1.02 <= self.DETECT_SCALE_FACTOR <= 1.5:
+            raise ValueError("DETECT_SCALE_FACTOR must be between 1.02 and 1.5")
+        if self.DETECT_WIDTH != 0 and not 320 <= self.DETECT_WIDTH <= 3840:
+            raise ValueError("DETECT_WIDTH must be 0 (off) or between 320 and 3840")
+        if self.DETECT_MIN_FACE_PX > self.EVAL_MIN_FACE_PX:
+            raise ValueError("DETECT_MIN_FACE_PX cannot be larger than EVAL_MIN_FACE_PX")
         if self.SMS_PROVIDER not in ("", "file", "arkesel"):
             raise ValueError("SMS_PROVIDER must be empty, file or arkesel")
         if self.EMAIL_PROVIDER not in ("", "file", "smtp"):

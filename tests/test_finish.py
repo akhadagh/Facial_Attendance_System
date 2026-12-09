@@ -138,7 +138,7 @@ def test_purge_deletes_all_images_and_models_but_keeps_records(app, data):
     folder = training.models_folder()
     assert any(folder.iterdir())
     result = training.purge_all_biometrics(actor_id=data["admin"].id)
-    assert result["face_samples"] == 6 + 12 and result["model_files"] == 2  # .yml + .json
+    assert result["face_samples"] == 6 + 6 + 15 and result["model_files"] == 2  # train + validation
     assert db.session.scalar(db.select(db.func.count()).select_from(FaceSample)) == 0
     assert not any(folder.iterdir()) and training.active_model() is None
     assert db.session.scalar(db.select(db.func.count()).select_from(RecognitionModel)) == 1  # history kept
@@ -164,7 +164,8 @@ def test_hostile_text_is_stored_safely_and_escaped(client, app, text):
     s = db.session.scalar(db.select(Student).filter_by(index_number="B0123456"))
     if s is not None:  # the name validator may refuse it; if stored, it must come back escaped
         page = client.get("/students/").data
-        assert b"<script>" not in page
+        # base.html now carries legitimate <script> tags, so check the hostile payload is escaped
+        assert b"<script>alert(1)</script>" not in page
     assert db.session.scalar(db.select(db.func.count()).select_from(Student)) in (0, 1)  # table still there
 
 

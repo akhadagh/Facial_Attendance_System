@@ -1,44 +1,177 @@
 {% extends "base.html" %}
-{% block title %}Dashboard · KTU Attendance{% endblock %}
+{% from "_icon.html" import icon %}
+{% block title %}Dashboard · KTU Attend{% endblock %}
 {% block content %}
-  <h1>Welcome, {{ current_user.full_name }}</h1>
-  <p class="muted">{{ 'Administrator' if current_user.is_admin else 'Lecturer' }}</p>
+  <section class="dashboard-hero">
+    <div class="dashboard-hero-copy">
+      <p class="hero-eyebrow">{% if current_academic_year %}{{ current_academic_year }} academic year{% else %}Academic session{% endif %}</p>
+      <h1>{{ greeting }}, {{ current_user.full_name }}!</h1>
+      <p>Let's make today's attendance simple and stress-free.</p>
+      <div class="hero-actions">
+        <a href="{{ url_for('sessions.create_session') }}" class="btn btn-primary">Schedule session</a>
+        {% if current_user.is_admin %}
+        <a href="{{ url_for('students.create_student') }}" class="btn btn-hero-outline">Register student</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="dashboard-hero-photo">
+      <img src="{{ url_for('static', filename='img/students-lecture.jpg') }}"
+           alt="Students waiting for a lecture in a university hall" loading="eager">
+      <span class="hero-photo-tag">Teaching, made simpler</span>
+    </div>
+  </section>
+
   {% if stats.retrain %}
-    <div class="alert alert-warning" role="status">A student withdrew consent after the recognition model was trained. Retrain the model before the next session.</div>
+    <div class="alert alert-warning">
+      <strong>Model needs retraining:</strong> A student withdrew consent after the recognition model was trained.
+      <a href="{{ url_for('enrolment.model_page') }}">Retrain the model</a> before the next session.
+    </div>
   {% endif %}
   {% if stats.message_problems %}
-    <div class="alert alert-error" role="alert">{{ stats.message_problems }} message{{ 's' if stats.message_problems != 1 }} could not be delivered and stopped trying.
-      <a href="{{ url_for('messages.list_messages', status='problem') }}">Check and retry</a></div>
+    <div class="alert alert-error">
+      {{ stats.message_problems }} message{{ 's' if stats.message_problems != 1 }} could not be delivered and stopped trying.
+      <a href="{{ url_for('messages.list_messages', status='problem') }}">Check and retry</a>.
+    </div>
   {% endif %}
-  <div class="stats">
-    <a class="card stat-card" href="{{ url_for('sessions.list_sessions') }}">
-      <h2>Sessions today</h2>
-      <p class="stat">{{ stats.today }}</p>
-      {% if not stats.today %}<p class="muted">No sessions today. <span class="link-like">Create one</span>.</p>{% endif %}
-    </a>
-    {% if stats.to_review %}
-    <a class="card stat-card" href="{{ url_for('sessions.list_sessions') }}">
-      <h2>Waiting to be finalised</h2>
-      <p class="stat">{{ stats.to_review }}</p>
-      <p class="muted">Ended sessions: review and finalise them so results are sent.</p>
-    </a>
-    {% endif %}
-    <a class="card stat-card" href="{{ url_for('courses.list_courses') }}">
-      <h2>{{ 'Active courses' if current_user.is_admin else 'Your courses' }}</h2>
-      <p class="stat">{{ stats.courses }}</p>
-      {% if not stats.courses %}<p class="muted">{{ 'Add the first course.' if current_user.is_admin else 'An administrator will assign your courses.' }}</p>{% endif %}
-    </a>
-    {% if current_user.is_admin %}
-    <a class="card stat-card" href="{{ url_for('students.list_students') }}">
-      <h2>Active students</h2>
-      <p class="stat">{{ stats.students }}</p>
-      {% if not stats.students %}<p class="muted">Register the first student.</p>{% endif %}
-    </a>
-    <a class="card stat-card" href="{{ url_for('students.list_students', consent='none') }}">
-      <h2>Consent not recorded</h2>
-      <p class="stat">{{ stats.without_consent }}</p>
-      <p class="muted">{{ 'Faces cannot be captured until consent is recorded.' if stats.without_consent else 'Every active student has consent recorded.' }}</p>
-    </a>
-    {% endif %}
-  </div>
+
+  <!-- Today's Classroom -->
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title"><span class="card-icon">{{ icon('book-open', 20) }}</span>Your class at a glance</h2>
+        <p class="muted small">Today's classroom overview</p>
+      </div>
+      <span class="badge badge-enrolled">Class active</span>
+    </div>
+
+    <div class="muted small" style="margin-bottom: var(--space-lg);">
+      {{ 'Active courses' if current_user.is_admin else 'Your courses' }}: <strong>{{ stats.courses }}</strong>
+      {% if current_user.is_admin and stats.students %} · {{ stats.students }} active students{% endif %}
+      {% if current_user.is_admin and stats.without_consent %} · {{ stats.without_consent }} without consent{% endif %}
+    </div>
+
+    <div class="grid-2" style="margin-bottom: var(--space-lg);">
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.today }}</div>
+        <div class="stat-label">Sessions today</div>
+        {% if stats.today %}<p class="stat-desc muted small">View today's classes</p>{% endif %}
+      </div>
+      {% if stats.to_review %}
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.to_review }}</div>
+        <div class="stat-label">Waiting review</div>
+        <p class="stat-desc muted small">Ended sessions need your decision</p>
+      </div>
+      {% endif %}
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.courses }}</div>
+        <div class="stat-label">{{ 'Active courses' if current_user.is_admin else 'Your courses' }}</div>
+        <p class="stat-desc muted small">{{ 'Assigned to you' if not current_user.is_admin else 'Manage all courses' }}</p>
+      </div>
+      {% if current_user.is_admin %}
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.students }}</div>
+        <div class="stat-label">Active students</div>
+        <p class="stat-desc muted small">Consent recorded for most</p>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.without_consent }}</div>
+        <div class="stat-label">Consent not recorded</div>
+        <p class="stat-desc muted small">Capture not allowed until consent</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="table-wrap" style="margin-bottom: var(--space-lg);">
+      <table class="table">
+        <thead>
+          <tr>
+            <th style="width:56px;"></th>
+            <th>Student</th>
+            <th style="width:140px;">Index number</th>
+            <th style="width:130px;">Status</th>
+            <th style="width:140px;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if stats.recent_students %}
+            {% for s in stats.recent_students %}
+            <tr>
+              <td>
+                <div style="width:32px;height:32px;border-radius:50%;background:var(--color-light-blue);display:flex;align-items:center;justify-content:center;font-size:var(--font-size-sm);">
+                  {{ s.full_name[0] }}
+                </div>
+              </td>
+              <td>{{ s.full_name }}</td>
+              <td><span class="muted small">{{ s.index_number }}</span></td>
+              <td><span class="badge badge-{{ s.status }}">{{ s.status|capitalize }}</span></td>
+              <td>
+                {% if current_user.is_admin %}
+                <a href="{{ url_for('students.view_student', student_id=s.id) }}" class="btn-link btn-sm">View</a>
+                {% else %}
+                <a href="{{ url_for('sessions.view_session', session_id=s.session_id) }}" class="btn-link btn-sm">Session</a>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" class="muted" style="text-align:center;padding:var(--space-lg);">No recent attendance activity yet.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="text-align:right;">
+      <a href="{{ url_for('sessions.list_sessions') }}" class="btn-link">See all classroom records →</a>
+    </div>
+  </section>
+
+  <!-- Quick actions -->
+  <section class="card">
+    <h2 class="card-title"><span class="card-icon">{{ icon('zap', 20) }}</span>Quick actions</h2>
+    <div class="grid-4">
+      <a class="stat-card" href="{{ url_for('sessions.create_session') }}">
+        <div style="font-size:28px;margin-bottom:var(--space-sm);">{{ icon('video', 28) }}</div>
+        <div class="stat-label">Start attendance</div>
+        <p class="stat-desc muted small">Open the camera and begin a live session.</p>
+      </a>
+      {% if current_user.is_admin %}
+      <a class="stat-card" href="{{ url_for('students.create_student') }}">
+        <div style="font-size:28px;margin-bottom:var(--space-sm);">{{ icon('user', 28) }}</div>
+        <div class="stat-label">Register student</div>
+        <p class="stat-desc muted small">Add a new student to the system.</p>
+      </a>
+      <a class="stat-card" href="{{ url_for('users.create_user') }}">
+        <div style="font-size:28px;margin-bottom:var(--space-sm);">{{ icon('user-plus', 28) }}</div>
+        <div class="stat-label">Add staff account</div>
+        <p class="stat-desc muted small">Create a lecturer login and share the password.</p>
+      </a>
+      {% endif %}
+      <a class="stat-card" href="{{ url_for('sessions.list_sessions') }}">
+        <div style="font-size:28px;margin-bottom:var(--space-sm);">{{ icon('clipboard-list', 28) }}</div>
+        <div class="stat-label">View attendance</div>
+        <p class="stat-desc muted small">Check session history and results.</p>
+      </a>
+      <a class="stat-card" href="{{ url_for('reports.summary') }}">
+        <div style="font-size:28px;margin-bottom:var(--space-sm);">{{ icon('mail', 28) }}</div>
+        <div class="stat-label">Reports & emails</div>
+        <p class="stat-desc muted small">Generate reports and send results.</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- Assistant note -->
+  <section class="assistant-card">
+    <img src="{{ url_for('static', filename='img/students-collab.jpg') }}"
+         alt="University students working together around a table" loading="lazy">
+    <div>
+      <p class="hero-eyebrow">Attendance assistant</p>
+      <h3>A quick check before you finalise</h3>
+      <p>Review uncertain recognition results first. A missed camera detection does not automatically make a
+        student absent, and every final result stays under your control.</p>
+      <a class="btn-link" href="{{ url_for('sessions.list_sessions') }}">Review recent sessions →</a>
+    </div>
+  </section>
 {% endblock %}

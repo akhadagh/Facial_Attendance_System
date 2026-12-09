@@ -7,7 +7,8 @@ import pytest
 
 from app.auth.service import LOCK_MINUTES, MAX_FAILED_LOGINS
 from app.extensions import db
-from app.models import AuditLog, Course, Role, User, utcnow
+from app.models import (AttendanceRecord, AttendanceStatus, AuditLog, ClassSession, Course, Role, SessionStatus,
+                        Student, User, utcnow)
 
 PASSWORD = "correct-horse-1"
 
@@ -45,16 +46,32 @@ def test_login_page_loads(client):
     response = client.get("/login")
     assert response.status_code == 200
     assert b'name="password"' in response.data
+    assert b'data-password-toggle="password"' in response.data
+    assert b"data-loading" in response.data
+    assert b"Image credits and licences" in response.data
 
 
 def test_correct_login_goes_to_dashboard(client, lecturer):
     response = login(client, "lecturer@ktu.edu.gh")
     assert response.status_code == 302
     assert response.headers["Location"].endswith("/dashboard")
-    assert b"Welcome, Kofi Lecturer" in client.get("/dashboard").data
+    dashboard = client.get("/dashboard").data
+    assert b"Kofi Lecturer" in dashboard
+    assert any(greeting in dashboard for greeting in (b"Good morning", b"Good afternoon", b"Good evening"))
+    assert b"students-lecture.jpg" in dashboard
+    assert b"Attendance assistant" in dashboard
+    assert b"Image credits and licences" in dashboard
+    assert b'href="/admin/users/"' not in dashboard
     db.session.refresh(lecturer)
     assert lecturer.last_login_at is not None
     assert "login.success" in actions()
+
+
+def test_credits_page_is_public(client):
+    response = client.get("/credits")
+    assert response.status_code == 200
+    assert b"Stephany5757" in response.data
+    assert b"CC BY-SA 4.0" in response.data
 
 
 def test_email_is_not_case_sensitive(client, lecturer):
@@ -161,7 +178,7 @@ def _protected_routes(app):
     """Every page except login, health and static files, with sample ids filled in."""
     routes = []
     for rule in app.url_map.iter_rules():
-        if rule.endpoint in {"static", "auth.login", "main.health", "main.index"}:
+        if rule.endpoint in {"static", "auth.login", "main.health", "main.index", "main.credits"}:
             continue
         url = re.sub(r"<int:\w+>", "1", rule.rule)
         for method in sorted(rule.methods - {"HEAD", "OPTIONS"}):
@@ -199,6 +216,9 @@ def test_lecturer_is_refused_admin_routes(app, client, lecturer, admin):
 
 def test_admin_can_open_admin_pages(client, admin):
     login(client, "admin@ktu.edu.gh")
+    dashboard = client.get("/dashboard").data
+    assert b'href="/admin/users/"' in dashboard
+    assert b"Add staff account" in dashboard
     assert client.get("/admin/users/").status_code == 200
     assert client.get("/admin/users/new").status_code == 200
     assert client.get(f"/admin/users/{admin.id}/password").status_code == 200
@@ -210,7 +230,42 @@ def test_lecturer_dashboard_counts_only_own_courses(client, lecturer, admin):
                         Course(code="CSC 402", title="B", lecturer_id=other.id)])
     db.session.commit()
     login(client, "lecturer@ktu.edu.gh")
-    assert b'<p class="stat">1</p>' in client.get("/dashboard").data
+    assert b'<div class="stat-value">1</div>' in client.get("/dashboard").data
+
+
+def test_lecturer_dashboard_scopes_recent_attendance_and_hides_admin_links(client, lecturer):
+    other = make_user("other2@ktu.edu.gh", name="Other Lecturer")
+    own_course = Course(code="CSC 411", title="Own course", lecturer_id=lecturer.id)
+    other_course = Course(code="CSC 412", title="Other course", lecturer_id=other.id)
+    own_student = Student(index_number="B202600411", full_name="Own Student", phone_number="+233200000411")
+    other_student = Student(index_number="B202600412", full_name="Other Student", phone_number="+233200000412")
+    db.session.add_all([own_course, other_course, own_student, other_student])
+    db.session.flush()
+
+    now = utcnow()
+    own_session = ClassSession(course_id=own_course.id, lecturer_id=lecturer.id, scheduled_start=now,
+                               scheduled_end=now + timedelta(hours=1), status=SessionStatus.ENDED)
+    other_session = ClassSession(course_id=other_course.id, lecturer_id=other.id, scheduled_start=now,
+                                 scheduled_end=now + timedelta(hours=1), status=SessionStatus.ENDED)
+    db.session.add_all([own_session, other_session])
+    db.session.flush()
+    db.session.add_all([
+        AttendanceRecord(session_id=own_session.id, student_id=own_student.id, rounds_seen=4, rounds_eligible=4,
+                         computed_status=AttendanceStatus.PRESENT, final_status=AttendanceStatus.PRESENT),
+        AttendanceRecord(session_id=other_session.id, student_id=other_student.id, rounds_seen=4, rounds_eligible=4,
+                         computed_status=AttendanceStatus.PRESENT, final_status=AttendanceStatus.PRESENT),
+    ])
+    db.session.commit()
+
+    login(client, "lecturer@ktu.edu.gh")
+    page = client.get("/dashboard").data
+    assert b"Own Student" in page
+    assert b"Other Student" not in page
+    assert b"badge-present" in page
+    assert f'/sessions/{own_session.id}'.encode() in page
+    assert b'href="/students/"' not in page
+    assert b'href="/admin/model"' not in page
+    assert b"Register student" not in page
 
 
 def test_403_and_404_pages_are_friendly(client, lecturer, admin):

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String
 from flask_login import UserMixin
@@ -11,6 +12,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..extensions import db
 from .base import ConsentStatus, CreatedAtMixin, Role, StudentStatus, enum_column, utcnow
+
+if TYPE_CHECKING:  # imported only for type checkers; SQLAlchemy resolves names at runtime
+    from .academic import AcademicLevel, ClassGroup, CourseOffering, Department, Programme
 
 MIN_PASSWORD_LENGTH = 10
 
@@ -58,21 +62,47 @@ class User(UserMixin, CreatedAtMixin, db.Model):
 
 class Course(CreatedAtMixin, db.Model):
     __tablename__ = "courses"
+    __table_args__ = (
+        Index("ix_courses_programme", "programme_id"),
+        Index("ix_courses_department", "department_id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
     title: Mapped[str] = mapped_column(String(160), nullable=False)
+    # Free-text values are kept for old records and reports; the structured links below are
+    # what the academic module and cascading filters use.
     programme: Mapped[str | None] = mapped_column(String(120))
     level: Mapped[str | None] = mapped_column(String(20))
-    lecturer_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id", ondelete="SET NULL"))
+    programme_id: Mapped[int | None] = mapped_column(ForeignKey("programmes.id", ondelete="SET NULL"))
+    level_id: Mapped[int | None] = mapped_column(ForeignKey("academic_levels.id", ondelete="SET NULL"))
+    # A course imported from a timetable may not have a confirmed lecturer yet.
+    lecturer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
-    lecturer: Mapped[User] = relationship(back_populates="courses")
+    lecturer: Mapped[User | None] = relationship(back_populates="courses")
+    department: Mapped[Department | None] = relationship()
+    programme_ref: Mapped[Programme | None] = relationship()
+    level_ref: Mapped[AcademicLevel | None] = relationship()
     enrolments: Mapped[list["Enrolment"]] = relationship(back_populates="course")
+    offerings: Mapped[list["CourseOffering"]] = relationship(back_populates="course")
+
+    @property
+    def programme_name(self) -> str | None:
+        return self.programme_ref.name if self.programme_ref else self.programme
+
+    @property
+    def level_name(self) -> str | None:
+        return self.level_ref.name if self.level_ref else (f"Level {self.level}" if self.level else None)
 
 
 class Student(CreatedAtMixin, db.Model):
     __tablename__ = "students"
+    __table_args__ = (
+        Index("ix_students_programme", "programme_id"),
+        Index("ix_students_class_group", "class_group_id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     index_number: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
@@ -81,11 +111,17 @@ class Student(CreatedAtMixin, db.Model):
     email: Mapped[str | None] = mapped_column(String(255))
     programme: Mapped[str | None] = mapped_column(String(120))
     class_group: Mapped[str | None] = mapped_column(String(40))
+    programme_id: Mapped[int | None] = mapped_column(ForeignKey("programmes.id", ondelete="SET NULL"))
+    level_id: Mapped[int | None] = mapped_column(ForeignKey("academic_levels.id", ondelete="SET NULL"))
+    class_group_id: Mapped[int | None] = mapped_column(ForeignKey("class_groups.id", ondelete="SET NULL"))
     status: Mapped[StudentStatus] = mapped_column(
         enum_column(StudentStatus), default=StudentStatus.ACTIVE, nullable=False
     )
     registered_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 
+    programme_ref: Mapped[Programme | None] = relationship()
+    level_ref: Mapped[AcademicLevel | None] = relationship()
+    class_group_ref: Mapped[ClassGroup | None] = relationship()
     enrolments: Mapped[list["Enrolment"]] = relationship(back_populates="student")
     consents: Mapped[list["Consent"]] = relationship(
         back_populates="student", order_by="Consent.id"  # newest last; ids only grow
@@ -99,6 +135,14 @@ class Student(CreatedAtMixin, db.Model):
     @property
     def has_consent(self) -> bool:
         return self.current_consent == ConsentStatus.GIVEN
+
+    @property
+    def programme_name(self) -> str | None:
+        return self.programme_ref.name if self.programme_ref else self.programme
+
+    @property
+    def class_group_name(self) -> str | None:
+        return self.class_group_ref.name if self.class_group_ref else self.class_group
 
 
 class Enrolment(db.Model):

@@ -97,6 +97,27 @@ Filled in from bb's pasted output. Nothing here is estimated.
 | Live test: impostors wrongly confirmed | Not yet measured | |
 | Peak memory | Not yet measured | |
 
+## Classroom protocol (wall camera)
+
+These rules apply to the real-room capture that follows the laptop spike. Leave every results cell empty until a
+script has produced the number from real images (label synthetic results as synthetic).
+
+- Capture Enrolment, Validation and Test images as separate batches, on different days where possible. Record the
+  camera, lighting and distance next to each figure.
+- Capture Validation and Test images with the wall camera in the real classroom, one student at a time at their own
+  seat, with nobody else in view (the capture refuses frames with more than one face). Use front, middle and back rows
+  and at least two lighting conditions.
+- Include at least 5 people who are not enrolled (10 is better) to measure false acceptance.
+- Choose the threshold from Validation images only. Report accuracy, precision, recall, F1, FAR, FRR and milliseconds
+  per face from Test images only (`scripts/evaluate_model.py`). Confirm that script reads only `SampleSplit.TEST`.
+- Suggested targets, to be agreed with the supervisor: no stranger accepted and no wrong student identified at the
+  chosen threshold. If that cannot be reached, report the FRR that results and rely on the lecturer review step.
+- Check face size: after detection, faces in the back row should be about 80 to 100 pixels wide or more (rule of
+  thumb). If smaller, move the camera, zoom, or use a higher resolution.
+- Mock lecture: 30 minutes, 8 to 10 volunteers, scripted events (arrive late, leave early, a stranger sits down,
+  someone covers their face briefly), compared with a hand-kept register. Run the paper register in parallel during
+  the pilot.
+
 ## Cleaning up
 
 The experiment images are only for Stage 2. When Stage 2 is reported, delete them:
