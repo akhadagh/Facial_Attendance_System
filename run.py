@@ -29,4 +29,4 @@ if __name__ == "__main__":
     channels = [f"SMS: {worker.sms.name if worker.sms else 'OFF'}", f"email: {worker.email.name if worker.email else 'OFF'}"]
     print("Messages: " + ", ".join(channels) + "  (set SMS_PROVIDER / EMAIL_PROVIDER in .env)")
     print(f"KTU Attendance running at http://{host}:{port}  (Ctrl+C to stop)")
-    serve(app, host=host, port=port, threads=8)
+    serve(app, host=host, port=port, threads=16, max_request_body_size=2 * 1024 * 1024)

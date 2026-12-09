@@ -7,6 +7,7 @@ IP camera (CAMERA_SOURCE=rtsp://...).
 
 from __future__ import annotations
 
+import os
 import time
 from dataclasses import dataclass
 from typing import Protocol
@@ -58,7 +59,13 @@ def open_camera(source: int | str) -> Capture:
     """Open a camera with OpenCV. Raises RuntimeError with a plain message if it fails."""
     import cv2  # imported here so the rest of this module works without OpenCV
 
+    if isinstance(source, str) and source.lower().startswith("rtsp://"):
+        os.environ.setdefault("OPENCV_FFMPEG_CAPTURE_OPTIONS", "rtsp_transport;tcp")
     capture = cv2.VideoCapture(source)
+    try:
+        capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # fewer stale frames; ignored by some backends
+    except Exception:  # noqa: BLE001
+        pass
     if not capture.isOpened():
         capture.release()
         raise RuntimeError(

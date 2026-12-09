@@ -233,3 +233,38 @@ def test_dataset_refuses_overlapping_batches(tmp_path):
 def test_dataset_rejects_unsafe_names(tmp_path, bad):
     with pytest.raises(ValueError):
         dataset.save(tmp_path, bad, "b1", texture(1, 50))
+
+
+# --- scaled detector ------------------------------------------------------
+
+class FakeDetector:
+    def __init__(self, min_size=(60, 60)):
+        self.min_size = min_size
+        self.shapes = []
+
+    def detect(self, gray):
+        self.shapes.append(gray.shape)
+        h, w = gray.shape
+        return [Box(w // 10, h // 10, w // 5, h // 5)]
+
+
+def test_scaled_detector_maps_boxes_back_to_full_size():
+    from app.vision.detector import ScaledDetector
+    detector = FakeDetector()
+    scaled = ScaledDetector(detector, max_width=320)
+    boxes = scaled.detect(np.zeros((480, 640), np.uint8))
+    assert detector.shapes == [(240, 320)]  # detection ran on the half-size copy
+    assert detector.min_size == (30, 30)  # the minimum face size was scaled too
+    assert len(boxes) == 1
+    assert abs(boxes[0].x - 64) <= 2 and abs(boxes[0].y - 48) <= 2
+    assert abs(boxes[0].w - 128) <= 2 and abs(boxes[0].h - 96) <= 2
+
+
+def test_scaled_detector_without_width_equals_the_plain_detector():
+    from app.vision.detector import ScaledDetector
+    detector = FakeDetector()
+    scaled = ScaledDetector(detector, max_width=0)
+    boxes = scaled.detect(np.zeros((480, 640), np.uint8))
+    assert detector.shapes == [(480, 640)]
+    assert detector.min_size == (60, 60)
+    assert boxes == [Box(64, 48, 128, 96)]
