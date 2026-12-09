@@ -138,7 +138,7 @@ def test_purge_deletes_all_images_and_models_but_keeps_records(app, data):
     folder = training.models_folder()
     assert any(folder.iterdir())
     result = training.purge_all_biometrics(actor_id=data["admin"].id)
-    assert result["face_samples"] == 6 + 12 and result["model_files"] == 2  # .yml + .json
+    assert result["face_samples"] == 6 + 6 + 15 and result["model_files"] == 2  # train + validation
     assert db.session.scalar(db.select(db.func.count()).select_from(FaceSample)) == 0
     assert not any(folder.iterdir()) and training.active_model() is None
     assert db.session.scalar(db.select(db.func.count()).select_from(RecognitionModel)) == 1  # history kept
