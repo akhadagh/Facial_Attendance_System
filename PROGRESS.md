@@ -186,7 +186,7 @@ measured figures, the `v1.0` tag.
   refuse duplicate index numbers/phones, check programme/level/class names, and write nothing if any row fails.
 - Login now has a show/hide password control and a busy state; the interface adds a responsive dashboard hero,
   educational photographs, an attendance-assistant note and a global footer.
-- 325 tests on MySQL (new academic profile, search-chip, CSV, overlap and UI checks). **Schema is at migration
+- 326 tests on MySQL (new academic profile, search-chip, CSV, overlap and UI checks). **Schema is at migration
   0003; the live database still needs `python scripts/db_upgrade.py` and `python scripts/seed_academics.py`
   because that command asks for the local MySQL admin password.** Migration 0002 was already applied and seeded
   on 7 Dec 2026: 24 application tables, 1 faculty, 1 department, 13 programmes, 4 levels, 2 semesters,

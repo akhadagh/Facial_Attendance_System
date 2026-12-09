@@ -74,3 +74,19 @@ def test_oversized_upload_is_refused_before_the_view(client):
     response = client.post("/login", data=b"x" * (2 * 1024 * 1024 + 1),
                            content_type="application/octet-stream")
     assert response.status_code == 413
+
+
+def test_waitress_uses_more_threads_and_caps_request_body():
+    import ast
+    from pathlib import Path
+
+    run_py = Path(__file__).resolve().parents[1] / "run.py"
+    tree = ast.parse(run_py.read_text())
+    serve_calls = [
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "serve"
+    ]
+    assert len(serve_calls) == 1
+    settings = {keyword.arg: ast.unparse(keyword.value) for keyword in serve_calls[0].keywords}
+    assert settings["threads"] == "16"
+    assert settings["max_request_body_size"].replace(" ", "") == "2*1024*1024"
