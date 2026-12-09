@@ -33,8 +33,10 @@ def _academic_choices(form: CourseForm) -> None:
 def _lecturer_choices(form: CourseForm, course: Course | None = None) -> None:
     lecturers = course_service.active_lecturers()
     form.lecturer_id.choices = [(0, "Choose a lecturer")] + [(u.id, f"{u.full_name} ({u.email})") for u in lecturers]
-    if course and course.lecturer_id not in {u.id for u in lecturers}:
-        form.lecturer_id.choices.append((course.lecturer_id, f"{course.lecturer.full_name} (inactive)"))
+    active_ids = {u.id for u in lecturers}
+    if course and course.lecturer_id and course.lecturer_id not in active_ids:
+        name = course.lecturer.full_name if course.lecturer else f"User #{course.lecturer_id}"
+        form.lecturer_id.choices.append((course.lecturer_id, f"{name} (inactive)"))
 
 
 @bp.get("/")

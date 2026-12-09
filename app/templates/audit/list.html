@@ -8,10 +8,10 @@
     </div>
   </div>
 
-  <form method="get" class="filters mt-4" role="search" style="flex-wrap:wrap;">
-    <div class="field" style="min-width:180px;">
-      <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Action</label>
-      <select id="action" name="action" class="form-control">
+  <form method="get" class="filters mt-4" role="search">
+    <div class="field">
+      <label class="field-label" for="action">Action</label>
+      <select id="action" name="action" class="form-select">
         <option value="">All</option>
         {% for f in families %}
           <optgroup label="{{ f }}">
@@ -21,20 +21,25 @@
         {% endfor %}
       </select>
     </div>
-    <div class="field" style="min-width:180px;">
-      <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Who</label>
-      <select id="user_id" name="user_id" class="form-control">
+    <div class="field">
+      <label class="field-label" for="user_id">Who</label>
+      <select id="user_id" name="user_id" class="form-select">
         <option value="">Anyone</option>
         {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if user_id == u.id }}>{{ u.full_name }}</option>{% endfor %}
       </select>
     </div>
-    <div class="field" style="min-width:140px;">
-      <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">From</label><input id="date_from" name="date_from" type="date" value="{{ date_from }}" class="form-control">
+    <div class="field">
+      <label class="field-label" for="date_from">From</label>
+      <input id="date_from" name="date_from" type="date" value="{{ date_from }}" class="form-control">
     </div>
-    <div class="field" style="min-width:140px;">
-      <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">To</label><input id="date_to" name="date_to" type="date" value="{{ date_to }}" class="form-control">
+    <div class="field">
+      <label class="field-label" for="date_to">To</label>
+      <input id="date_to" name="date_to" type="date" value="{{ date_to }}" class="form-control">
     </div>
-    <div class="field"><button class="btn btn-primary btn-sm" type="submit">Filter</button></div>
+    <div class="filter-actions">
+      <button class="btn btn-primary" type="submit">Filter</button>
+      <a class="btn btn-outline" href="{{ url_for('audit_log.list_entries') }}">Reset</a>
+    </div>
   </form>
 
   <p class="muted mt-4">{{ total }} entr{{ 'y' if total == 1 else 'ies' }}.</p>

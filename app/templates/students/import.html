@@ -16,7 +16,7 @@
   <section class="card" style="max-width:760px;">
     <form method="post" enctype="multipart/form-data" novalidate data-loading>
       {{ form.hidden_tag() }}
-      {{ field(form.file) }}
+      {{ field(form.file, help="Choose a UTF-8 CSV file. Every row is validated before anything is saved.") }}
       <p class="muted small">Required columns: <code>index_number</code>, <code>full_name</code>, <code>phone_number</code>.
         Optional: <code>email</code>, <code>programme</code>, <code>level</code>, <code>class_group</code>.
         Programme, level and class names must already exist in Academic setup.</p>

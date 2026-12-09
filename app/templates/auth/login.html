@@ -12,15 +12,7 @@
       <form method="post" novalidate data-login-form data-loading>
         {{ form.hidden_tag() }}
         {{ field(form.email, "username") }}
-        <div class="field">
-          {{ form.password.label }}
-          <div class="password-input">
-            {{ form.password(class="form-control", autocomplete="current-password") }}
-            <button type="button" class="password-toggle" data-password-toggle="password"
-                    aria-label="Show password">Show</button>
-          </div>
-          {% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-        </div>
+        {{ field(form.password, "current-password") }}
         {{ form.submit(class="btn btn-primary", **{"data-loading-text": "Signing in…"}) }}
       </form>
       <p class="muted small" style="margin-top:var(--space-lg);">Authorised staff only. Attendance results are private.</p>

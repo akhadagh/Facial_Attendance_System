@@ -46,17 +46,20 @@
     </a>
   </div>
 
-  <form method="get" class="filters mt-4" role="search" style="flex-wrap:wrap;">
+  <form method="get" class="filters mt-4" role="search">
     <div class="field">
-      <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Show</label>
-      <select id="status" name="status" class="form-control">
+      <label class="field-label" for="status">Show</label>
+      <select id="status" name="status" class="form-select">
         <option value="">All messages</option>
         <option value="problem" {{ 'selected' if status == 'problem' }}>Problems only</option>
         {% for s in statuses %}<option value="{{ s.value }}" {{ 'selected' if status == s.value }}>{{ s.value|capitalize }}</option>{% endfor %}
       </select>
     </div>
     {% if session_id %}<input type="hidden" name="session_id" value="{{ session_id }}">{% endif %}
-    <div class="field"><button class="btn btn-primary btn-sm" type="submit">Filter</button></div>
+    <div class="filter-actions">
+      <button class="btn btn-primary" type="submit">Filter</button>
+      <a class="btn btn-outline" href="{{ url_for('messages.list_messages') }}">Reset</a>
+    </div>
   </form>
 
   {% if rows %}
@@ -112,15 +115,16 @@
     <p class="muted">Checks the settings in .env by sending one message now. A test SMS costs one credit.</p>
     <form method="post" action="{{ url_for('messages.send_test') }}" class="row-form">
       {{ form.hidden_tag() }}
-      <div class="field" style="flex:1;min-width:140px;">
-        <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Type</label>
-        <select id="channel" name="channel" class="form-control"><option value="sms">SMS</option><option value="email">Email</option></select>
+      <div class="field" style="flex:0 1 150px;">
+        <label class="field-label" for="channel">Type</label>
+        <select id="channel" name="channel" class="form-select"><option value="sms">SMS</option><option value="email">Email</option></select>
       </div>
-      <div class="field" style="flex:2;">
-        <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Send to</label>
+      <div class="field" style="flex:2 1 220px;">
+        <label class="field-label" for="to">Send to</label>
         <input id="to" name="to" required placeholder="024 123 4567 or name@example.com" class="form-control">
+        <p class="field-help">Use a number you control while testing delivery.</p>
       </div>
-      <div class="field"><button class="btn btn-outline btn-sm" type="submit">Send test</button></div>
+      <div class="field"><button class="btn btn-outline" type="submit">Send test</button></div>
     </form>
   </section>
   {% endif %}

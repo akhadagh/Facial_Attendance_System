@@ -15,28 +15,31 @@
   </div>
 
   <form method="get" class="filters" role="search" style="margin-bottom:var(--space-lg);">
-    <div class="field" style="flex:1;min-width:260px;">
-      <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Search student name or index number…</label>
-      <input id="q" name="q" value="{{ q }}" placeholder="Search…" class="form-control">
+    <div class="field" style="flex:1 1 280px;">
+      <label class="field-label" for="q">Search students</label>
+      <input id="q" name="q" type="search" value="{{ q }}" placeholder="Name or index number" class="form-control search-control" autocomplete="off">
     </div>
-    <div class="field" style="min-width:160px;">
-      <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Status</label>
-      <select id="status" name="status" class="form-control">
+    <div class="field" style="flex:0 1 170px;">
+      <label class="field-label" for="status">Status</label>
+      <select id="status" name="status" class="form-select">
         {% for value, label in [('active', 'Active'), ('inactive', 'Inactive'), ('all', 'All')] %}
           <option value="{{ value }}" {{ 'selected' if status == value }}>{{ label }}</option>
         {% endfor %}
       </select>
     </div>
-    <div class="field" style="min-width:180px;">
-      <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Consent</label>
-      <select id="consent" name="consent" class="form-control">
+    <div class="field" style="flex:1 1 200px;">
+      <label class="field-label" for="consent">Consent</label>
+      <select id="consent" name="consent" class="form-select">
         {% for value, label in [('', 'Any'), ('given', 'Given'), ('none', 'Not recorded or withdrawn')] %}
           <option value="{{ value }}" {{ 'selected' if consent == value }}>{{ label }}</option>
         {% endfor %}
       </select>
     </div>
-    <div class="field">
-      <button class="btn btn-primary btn-sm" type="submit">Filter</button>
+    <div class="filter-actions">
+      <button class="btn btn-primary" type="submit">Filter</button>
+      {% if q or status != 'active' or consent %}
+        <a class="btn btn-outline" href="{{ url_for('students.list_students') }}">Clear</a>
+      {% endif %}
     </div>
   </form>
 

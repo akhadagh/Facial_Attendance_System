@@ -6,7 +6,7 @@
     <div>
       <h1 class="page-title">{{ course.code }}: {{ course.title }}</h1>
       <p class="page-subtitle">
-        Lecturer: {{ course.lecturer.full_name }}{% if course.programme %} · {{ course.programme }}{% endif %}{% if course.level %} · Level {{ course.level }}{% endif %}
+        Lecturer: {{ course.lecturer.full_name if course.lecturer else 'Not assigned' }}{% if course.programme %} · {{ course.programme }}{% endif %}{% if course.level %} · Level {{ course.level }}{% endif %}
         {% if not course.is_active %} · <span class="badge badge-absent">Inactive</span>{% endif %}
       </p>
     </div>
@@ -60,7 +60,11 @@
     <p class="muted">Register students first, then paste their index numbers here, one per line.</p>
     <form method="post" action="{{ url_for('courses.enrol_students', course_id=course.id) }}" novalidate>
       {{ enrol_form.hidden_tag() }}
-      <div class="field">{{ enrol_form.index_numbers.label(class="muted small") }}{{ enrol_form.index_numbers(rows=6, class="form-control") }}</div>
+      <div class="field">
+        <label class="field-label" for="{{ enrol_form.index_numbers.id }}">{{ enrol_form.index_numbers.label.text }}</label>
+        {{ enrol_form.index_numbers(rows=6, class="form-control") }}
+        <p class="field-help">One index number per line. Blank lines are ignored.</p>
+      </div>
       <div class="form-actions">{{ enrol_form.submit(class="btn btn-primary") }}</div>
     </form>
   </section>

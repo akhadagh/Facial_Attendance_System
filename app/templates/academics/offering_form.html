@@ -13,19 +13,14 @@
     </div>
   </div>
 
-  <section class="card" style="max-width:680px;">
+  <section class="card" style="max-width:720px;">
     <form method="post" novalidate>
       {{ form.hidden_tag() }}
-      {% for f in form if f.name not in ('csrf_token', 'submit') %}
-        {% if f.type == 'BooleanField' %}
-          <div class="field">
-            <label style="display:flex;align-items:center;gap:var(--space-sm);font-weight:500;">{{ f() }} {{ f.label.text }}</label>
-            {% for error in f.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-          </div>
-        {% else %}
+      <div class="form-grid-2">
+        {% for f in form if f.name not in ('csrf_token', 'submit') %}
           {{ field(f) }}
-        {% endif %}
-      {% endfor %}
+        {% endfor %}
+      </div>
       <div class="form-actions">
         {{ form.submit(class="btn btn-primary") }}
         <a class="btn btn-outline" href="{{ url_for('academics.offerings') }}">Cancel</a>
@@ -91,16 +86,12 @@
 
     <form method="post" action="{{ url_for('academics.add_allocation', offering_id=offering.id) }}" novalidate style="margin-top:var(--space-md);">
       {{ allocation_form.hidden_tag() }}
-      <div class="grid-3">
+      <div class="form-grid-2">
         {{ field(allocation_form.lecturer_profile_id) }}
         {{ field(allocation_form.role) }}
-        <div class="field">
-          <label style="display:flex;align-items:center;gap:var(--space-sm);font-weight:500;margin-top:1.9rem;">
-            {{ allocation_form.is_verified() }} {{ allocation_form.is_verified.label.text }}
-          </label>
-        </div>
+        {{ field(allocation_form.is_verified, help="Tick only when the assignment has been checked against the timetable.") }}
       </div>
-      {{ allocation_form.submit(class="btn btn-outline btn-sm") }}
+      <div class="form-actions">{{ allocation_form.submit(class="btn btn-primary") }}</div>
     </form>
   </section>
 

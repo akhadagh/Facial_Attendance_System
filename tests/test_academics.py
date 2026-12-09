@@ -113,6 +113,22 @@ def test_search_shows_chips_suggestions_and_total(client, admin, structure):
     assert b"1 found" in page
 
 
+def test_admin_can_edit_unassigned_course_and_assign_lecturer(client, admin, lecturer, structure):
+    login(client, admin.email)
+    course = structure["course"]
+    page = client.get(f"/courses/{course.id}/edit")
+    assert page.status_code == 200
+    assert b"Choose a lecturer" in page.data
+
+    response = client.post(f"/courses/{course.id}/edit", data={
+        "code": course.code, "title": course.title, "lecturer_id": lecturer.id,
+        "programme": "", "level": "", "programme_id": 0, "level_id": 0,
+    })
+    assert response.status_code == 302
+    db.session.refresh(course)
+    assert course.lecturer_id == lecturer.id
+
+
 def test_admin_edits_programme_details(client, admin, structure):
     login(client, admin.email)
     programme = structure["programme"]

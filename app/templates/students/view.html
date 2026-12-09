@@ -54,7 +54,7 @@
         <form method="post" action="{{ url_for('students.give_consent', student_id=student.id) }}" novalidate class="row-form">
           {{ consent_form.hidden_tag() }}
           <div class="field" style="margin-bottom:0;">
-            {{ consent_form.form_version.label(class="muted small") }}
+            <label class="field-label" for="{{ consent_form.form_version.id }}">{{ consent_form.form_version.label.text }} <span class="required-mark" aria-hidden="true">*</span></label>
             {{ consent_form.form_version(autocomplete="off", class="form-control") }}
           </div>
           {{ consent_form.submit(class="btn btn-primary btn-sm") }}
@@ -89,9 +89,9 @@
     {% if available and student.status.value == 'active' %}
     <form method="post" action="{{ url_for('students.enrol_in_course', student_id=student.id) }}" class="row-form mt-4">
       {{ confirm_form.hidden_tag() }}
-      <div class="field" style="flex:1;">
-        <label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Enrol in</label>
-        <select id="course_id" name="course_id" class="form-control">{% for c in available %}<option value="{{ c.id }}">{{ c.code }}: {{ c.title }}</option>{% endfor %}</select>
+      <div class="field">
+        <label class="field-label" for="course_id">Enrol in</label>
+        <select id="course_id" name="course_id" class="form-select">{% for c in available %}<option value="{{ c.id }}">{{ c.code }}: {{ c.title }}</option>{% endfor %}</select>
       </div>
       <div class="field"><button class="btn btn-primary btn-sm" type="submit">Enrol</button></div>
     </form>

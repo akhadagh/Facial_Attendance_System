@@ -1,24 +1,24 @@
 {% macro filter_form(filters, courses, statuses=None, require_course=False) %}
   <form method="get" class="filters" role="search">
-    <div class="field"><label for="course_id">Course</label>
-      <select id="course_id" name="course_id">
+    <div class="field"><label class="field-label" for="course_id">Course</label>
+      <select id="course_id" name="course_id" class="form-select">
         <option value="">{{ 'Choose a course' if require_course else 'All courses' }}</option>
         {% for c in courses %}
           <option value="{{ c.id }}" {{ 'selected' if filters.course_id == c.id }}>{{ c.code }}: {{ c.title }}{{ '' if c.is_active else ' (inactive)' }}</option>
         {% endfor %}
       </select></div>
-    <div class="field"><label for="date_from">From</label>
-      <input id="date_from" name="date_from" type="date" value="{{ filters.date_from or '' }}"></div>
-    <div class="field"><label for="date_to">To</label>
-      <input id="date_to" name="date_to" type="date" value="{{ filters.date_to or '' }}"></div>
+    <div class="field"><label class="field-label" for="date_from">From</label>
+      <input id="date_from" name="date_from" type="date" value="{{ filters.date_from or '' }}" class="form-control"></div>
+    <div class="field"><label class="field-label" for="date_to">To</label>
+      <input id="date_to" name="date_to" type="date" value="{{ filters.date_to or '' }}" class="form-control"></div>
     {% if statuses %}
-    <div class="field"><label for="status">Status</label>
-      <select id="status" name="status">
+    <div class="field"><label class="field-label" for="status">Status</label>
+      <select id="status" name="status" class="form-select">
         <option value="">Any</option>
         {% for s in statuses %}<option value="{{ s.value }}" {{ 'selected' if filters.status == s }}>{{ s.value|capitalize }}</option>{% endfor %}
       </select></div>
     {% endif %}
-    <div class="field"><button class="button" type="submit">{{ 'Show' if require_course else 'Filter' }}</button></div>
+    <div class="filter-actions"><button class="btn btn-primary" type="submit">{{ 'Show' if require_course else 'Filter' }}</button></div>
   </form>
 {% endmacro %}
 

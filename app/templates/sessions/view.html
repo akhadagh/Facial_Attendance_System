@@ -166,8 +166,8 @@
         <p class="muted small">Unlocks the session so results can be changed. The reason is kept in the audit log.</p>
         <form method="post" action="{{ url_for('sessions.reopen', session_id=session.id) }}" class="row-form" data-confirm="Reopen this finalised session?">
           {{ form.hidden_tag() }}
-          <div class="field"><label for="reason">Reason</label>
-            <input id="reason" name="reason" required minlength="5" maxlength="255" placeholder="e.g. Paper register shows Kofi was present"></div>
+          <div class="field"><label class="field-label" for="reason">Reason <span class="required-mark" aria-hidden="true">*</span></label>
+            <input id="reason" name="reason" required minlength="5" maxlength="255" placeholder="e.g. Paper register shows Kofi was present" class="form-control"></div>
           <div class="field"><button type="submit" class="btn btn-outline btn-sm">Reopen session</button></div>
         </form>
       </div>
@@ -180,7 +180,7 @@
 
   <div class="table-wrap mt-4">
   <table class="table">
-    <thead><tr><th>Student</th><th>Result</th><th>Arrived</th><th>Rounds seen</th><th>Notes</th>{% if session.status.value == 'ended' %}<th style="width:140px;">Decide</th>{% endif %}</tr></thead>
+    <thead><tr><th>Student</th><th>Result</th><th>Arrived</th><th>Rounds seen</th><th>Notes</th>{% if session.status.value == 'ended' %}<th style="width:280px;">Decide</th>{% endif %}</tr></thead>
     <tbody>
     {% for r, st in rows %}
       <tr id="r{{ r.id }}">
@@ -192,13 +192,13 @@
         <td class="wrap small">{{ r.review_reason or '' }}{% if r.override_reason %}<br>Reason: {{ r.override_reason }}{% endif %}</td>
         {% if session.status.value == 'ended' %}
         <td>
-          <form method="post" action="{{ url_for('sessions.decide', session_id=session.id, record_id=r.id) }}" class="decide" style="display:flex;gap:var(--space-sm);align-items:center;">
+          <form method="post" action="{{ url_for('sessions.decide', session_id=session.id, record_id=r.id) }}" class="decide">
             {{ form.hidden_tag() }}
-            <select name="status" class="form-control" style="width:110px;padding:6px 8px;font-size:var(--font-size-sm);">
+            <select name="status" class="form-select form-select-sm" aria-label="Attendance result for {{ st.full_name }}">
               {% if r.final_status.value == 'review' %}<option value="" selected>Choose…</option>{% endif %}
               {% for c in choices %}<option value="{{ c.value }}" {{ 'selected' if r.final_status == c }}>{{ c.value|upper }}</option>{% endfor %}
             </select>
-            <input name="reason" class="form-control" style="width:120px;padding:6px 8px;font-size:var(--font-size-sm);" maxlength="255" placeholder="Reason">
+            <input name="reason" class="form-control form-control-sm" maxlength="255" placeholder="Reason" aria-label="Reason for {{ st.full_name }}">
             <button type="submit" class="btn btn-outline btn-sm">Save</button>
           </form>
         </td>

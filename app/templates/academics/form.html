@@ -9,21 +9,14 @@
     </div>
   </div>
 
-  <section class="card" style="max-width:680px;">
+  <section class="card" style="max-width:720px;">
     <form method="post" novalidate>
       {{ form.hidden_tag() }}
-      {% for f in form if f.name not in ('csrf_token', 'submit') %}
-        {% if f.type == 'BooleanField' %}
-          <div class="field">
-            <label style="display:flex;align-items:center;gap:var(--space-sm);font-weight:500;">
-              {{ f() }} {{ f.label.text }}
-            </label>
-            {% for error in f.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-          </div>
-        {% else %}
+      <div class="form-grid-2">
+        {% for f in form if f.name not in ('csrf_token', 'submit') %}
           {{ field(f) }}
-        {% endif %}
-      {% endfor %}
+        {% endfor %}
+      </div>
       <div class="form-actions">
         {{ form.submit(class="btn btn-primary") }}
         <a class="btn btn-outline" href="{{ cancel_url }}">Cancel</a>

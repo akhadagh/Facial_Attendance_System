@@ -39,8 +39,9 @@
           <h2 class="card-title"><span class="card-icon">{{ icon('play', 20) }}</span>Start capture</h2>
           <form method="post" action="{{ url_for('enrolment.start_capture', student_id=student.id) }}">
             {{ form.hidden_tag() }}
-            <div class="field"><label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Purpose</label>
-              <select id="purpose" name="purpose" class="form-control">
+            <div class="field">
+              <label class="field-label" for="purpose">Purpose</label>
+              <select id="purpose" name="purpose" class="form-select">
                 {% for split, label in purposes.items() %}<option value="{{ split.value }}">{{ label }}</option>{% endfor %}
               </select></div>
             <button type="submit" class="btn btn-primary">Start capture</button>

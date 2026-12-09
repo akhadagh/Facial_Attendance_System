@@ -16,20 +16,30 @@
     <form method="post" novalidate data-confirm="Create this session? Check the course, date, times and class first.">
       {{ form.hidden_tag() }}
       {% if offering %}<input type="hidden" name="offering_id" value="{{ offering.id }}">{% endif %}
-      <div class="field"><label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Course</label>
-        <select id="course_id" name="course_id" class="form-control" {% if offering %}disabled{% endif %}>
+      <div class="field">
+        <label class="field-label" for="course_id">Course <span class="required-mark" aria-hidden="true">*</span></label>
+        <select id="course_id" name="course_id" class="form-select" {% if offering %}disabled{% endif %}>
           {% for c in courses %}<option value="{{ c.id }}" {{ 'selected' if values.get('course_id')|int == c.id }}>{{ c.code }}: {{ c.title }}</option>{% endfor %}
-        </select></div>
-      <div class="field"><label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Date</label>
-        <input id="date" name="date" type="date" value="{{ values.get('date', '') }}" required class="form-control"></div>
-      <div class="row-form">
-        <div class="field" style="flex:1;"><label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Starts</label>
-          <input id="start" name="start" type="time" value="{{ values.get('start', '') }}" required class="form-control"></div>
-        <div class="field" style="flex:1;"><label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Ends</label>
-          <input id="end" name="end" type="time" value="{{ values.get('end', '') }}" required class="form-control"></div>
+        </select>
       </div>
-      <div class="field spaced"><label class="muted small" style="display:block;margin-bottom:var(--space-sm);">Title (optional)</label>
-        <input id="title" name="title" maxlength="160" value="{{ values.get('title', '') }}" placeholder="e.g. Week 3 lecture" class="form-control"></div>
+      <div class="field">
+        <label class="field-label" for="date">Date <span class="required-mark" aria-hidden="true">*</span></label>
+        <input id="date" name="date" type="date" value="{{ values.get('date', '') }}" required class="form-control">
+      </div>
+      <div class="row-form">
+        <div class="field">
+          <label class="field-label" for="start">Starts <span class="required-mark" aria-hidden="true">*</span></label>
+          <input id="start" name="start" type="time" value="{{ values.get('start', '') }}" required class="form-control">
+        </div>
+        <div class="field">
+          <label class="field-label" for="end">Ends <span class="required-mark" aria-hidden="true">*</span></label>
+          <input id="end" name="end" type="time" value="{{ values.get('end', '') }}" required class="form-control">
+        </div>
+      </div>
+      <div class="field spaced" style="margin-top:var(--space-lg);">
+        <label class="field-label" for="title">Title <span class="muted small">(optional)</span></label>
+        <input id="title" name="title" maxlength="160" value="{{ values.get('title', '') }}" placeholder="e.g. Week 3 lecture" class="form-control">
+      </div>
       <div class="form-actions">
         <button type="submit" class="btn btn-primary">Create session</button>
         <a class="btn btn-outline" href="{{ url_for('sessions.list_sessions') }}">Cancel</a>

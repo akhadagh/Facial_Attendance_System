@@ -23,7 +23,7 @@
       <tr>
         <td><a href="{{ url_for('courses.view_course', course_id=course.id) }}" style="font-weight:600;color:var(--ktu-blue);">{{ course.code }}</a></td>
         <td>{{ course.title }}</td>
-        {% if current_user.is_admin %}<td>{{ course.lecturer.full_name }}</td>{% endif %}
+        {% if current_user.is_admin %}<td>{{ course.lecturer.full_name if course.lecturer else 'Not assigned' }}</td>{% endif %}
         <td>{{ counts.get(course.id, 0) }}</td>
         <td><span class="badge badge-{{ 'present' if course.is_active else 'absent' }}">{{ 'Active' if course.is_active else 'Inactive' }}</span></td>
         <td>
